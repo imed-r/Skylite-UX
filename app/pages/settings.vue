@@ -3,6 +3,7 @@ import type { Component } from "vue";
 
 import { consola } from "consola";
 
+import type { KeyboardMode } from "~/lib/keyboard";
 import type {
   CreateIntegrationInput,
   CreateUserInput,
@@ -45,6 +46,7 @@ import {
   FONT_OPTIONS,
   getFontStack,
   IDLE_OPTIONS,
+  KEYBOARD_OPTIONS,
   MAIN_VIEW_OPTIONS,
   NAVIGATION_LAYOUT_OPTIONS,
 } from "~/types/ui";
@@ -99,6 +101,12 @@ const selectedColorMode = computed({
 const colorModeOption = computed(() =>
   COLOR_MODE_OPTIONS.find(option => option.value === selectedColorMode.value),
 );
+const selectedKeyboard = computed({
+  get: () => preferences.value?.keyboard ?? "auto",
+  set(value: KeyboardMode) {
+    updatePreferences({ keyboard: value });
+  },
+});
 const selectedIdleMinutes = computed({
   get: () => preferences.value?.idleMinutes ?? DEFAULT_IDLE_MINUTES,
   set(value: number) {
@@ -961,6 +969,24 @@ function getServiceLabel(integration: Integration): string {
                 :icon="colorModeOption?.icon"
                 :ui="{ content: 'min-w-fit' }"
                 aria-label="Select light or dark mode"
+              />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div class="min-w-0">
+                <p class="font-medium text-highlighted">
+                  On-screen keyboard
+                </p>
+                <p class="text-sm text-muted">
+                  Automatic shows it on the wall display, not on phones and tablets
+                </p>
+              </div>
+              <USelect
+                v-model="selectedKeyboard"
+                :items="KEYBOARD_OPTIONS"
+                value-key="value"
+                label-key="label"
+                :ui="{ content: 'min-w-fit' }"
+                aria-label="Select when to show the on-screen keyboard"
               />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

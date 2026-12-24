@@ -4,6 +4,7 @@ import ThemePicker from "~/components/family/themePicker.vue";
 import TimerAlerts from "~/components/family/timerAlerts.vue";
 import GlobalAppLoading from "~/components/global/globalAppLoading.vue";
 import GlobalDock from "~/components/global/globalDock.vue";
+import GlobalKeyboard from "~/components/global/globalKeyboard.vue";
 import GlobalSideBar from "~/components/global/globalSideBar.vue";
 
 const { isLoading, loadingMessage, setLoading } = useGlobalLoading();
@@ -74,6 +75,9 @@ if (import.meta.client) {
     <ThemePicker />
     <TimerAlerts />
     <CelebrationOverlay />
+    <ClientOnly>
+      <GlobalKeyboard />
+    </ClientOnly>
   </UApp>
 </template>
 

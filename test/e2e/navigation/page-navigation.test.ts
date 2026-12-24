@@ -9,7 +9,7 @@ describe("Page Navigation E2E", () => {
 
   it("should navigate to todo lists page", async () => {
     const html = await $fetch(url("/todolists"));
-    expect(html).toContain("Todo");
+    expect(html).toContain("Tasks");
   });
 
   it("should navigate to shopping lists page", async () => {
@@ -32,7 +32,7 @@ describe("Page Navigation E2E", () => {
     expect(calendarHtml).toContain("Calendar");
 
     const todosHtml = await $fetch(url("/todolists"));
-    expect(todosHtml).toContain("Todo");
+    expect(todosHtml).toContain("Tasks");
 
     const shoppingHtml = await $fetch(url("/shoppinglists"));
     expect(shoppingHtml).toContain("Shopping");
@@ -41,7 +41,7 @@ describe("Page Navigation E2E", () => {
   it("should verify pages load correctly", async () => {
     const pages = [
       { path: "/calendar", content: "Calendar" },
-      { path: "/todolists", content: "Todo" },
+      { path: "/todolists", content: "Tasks" },
       { path: "/shoppinglists", content: "Shopping" },
       { path: "/settings", content: "Settings" },
       { path: "/mealPlanner", content: "Meal" },

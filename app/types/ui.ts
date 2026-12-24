@@ -1,6 +1,7 @@
 import { CalendarDateTime, fromDate } from "@internationalized/date";
 import { endOfDay, endOfMonth, endOfWeek } from "date-fns";
 
+import type { KeyboardMode } from "~/lib/keyboard";
 import type { Priority, ShoppingList, TodoList } from "~/types/database";
 import type { MealEntryType } from "~/types/integrations";
 
@@ -143,6 +144,7 @@ export type ClientPreferences = {
   colorMode?: ColorModePreference;
   /** Minutes without a touch before returning to the home page; 0 stays put. */
   idleMinutes?: number;
+  keyboard?: KeyboardMode;
   font?: FontPreference;
   defaultView?: string;
   showWeekNumbers?: boolean;
@@ -185,6 +187,12 @@ export const CALENDAR_MEALS_OPTIONS: { value: CalendarMealsDisplay; label: strin
   { value: "icon", label: "Day header icon" },
 ];
 
+export const KEYBOARD_OPTIONS: { value: KeyboardMode; label: string }[] = [
+  { value: "auto", label: "Automatic" },
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
+
 export const DEFAULT_IDLE_MINUTES = 2;
 
 export const IDLE_OPTIONS: { value: number; label: string }[] = [
@@ -198,6 +206,7 @@ export const IDLE_OPTIONS: { value: number; label: string }[] = [
 export const defaultClientPreferences: ClientPreferences = {
   colorMode: "system",
   idleMinutes: DEFAULT_IDLE_MINUTES,
+  keyboard: "auto",
   font: "system",
   defaultView: "/home",
   showWeekNumbers: false,
@@ -296,7 +305,7 @@ export function getDueRangeCutoff(
   if (range === "day")
     wallClockCutoff = endOfDay(wallClockNow);
   else if (range === "week")
-    wallClockCutoff = endOfWeek(wallClockNow, { weekStartsOn: 0 });
+    wallClockCutoff = endOfWeek(wallClockNow, { weekStartsOn: 1 });
   else
     wallClockCutoff = endOfMonth(wallClockNow);
 

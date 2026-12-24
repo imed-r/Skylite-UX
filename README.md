@@ -22,6 +22,9 @@
 [![Static Badge](https://img.shields.io/badge/Cursor-black?style=for-the-badge&logo=cursor)](https://cursor.com/home)
 ![Static Badge](https://img.shields.io/badge/Home_Assistant-App-blue?style=for-the-badge&logo=homeassistant&color=%2318BCF2&link=https%3A%2F%2Fmy.home-assistant.io%2Fredirect%2Fsupervisor_add_addon_repository%2F%3Frepository_url%3Dhttps%253A%252F%252Fgithub.com%252FWetzel402%252FSkylite-UX)
 
+> [!NOTE]
+> This fork is a family wall display that has gone its own way from [Skylite UX](https://github.com/wetzel402/Skylite-UX). It no longer follows the original design, so the documentation, demo and images linked below describe the original project.
+
 # About The Project
 
 Skylite UX was conceived as an open source, self-hosted alternative to commercial family managers. Most commercial offerings require expensive hardware and include subscriptions. Our goal was to create an offering that allows you to bring your own hardware, avoid subscriptions, and subscription-associated feature creep while playing nicely with other self-hosted offerings.

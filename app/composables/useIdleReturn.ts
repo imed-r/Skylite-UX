@@ -16,7 +16,7 @@ export function useIdleReturn() {
   const idleCount = useIdleCount();
   const route = useRoute();
   const { preferences } = useClientPreferences();
-  const { data: timers } = useNuxtData<{ paused: boolean; endsAt: number }[]>("timers");
+  const { data: timers } = useNuxtData<unknown[]>("timers");
   let lastActive = Date.now();
   let isIdle = false;
 
@@ -25,15 +25,14 @@ export function useIdleReturn() {
     isIdle = false;
   }
 
-  // A child racing the clock needs to keep seeing it.
-  function isWatchingTimer() {
-    return route.path === "/timer"
-      && !!timers.value?.some(timer => !timer.paused && timer.endsAt > Date.now());
+  // Drawings stay up, and a child racing the clock needs to keep seeing it.
+  function isStaying() {
+    return route.path === "/draw" || (route.path === "/timer" && !!timers.value?.length);
   }
 
   function check() {
     const minutes = preferences.value?.idleMinutes ?? DEFAULT_IDLE_MINUTES;
-    if (isWatchingTimer())
+    if (isStaying())
       return handleActivity();
     if (!minutes || isIdle || Date.now() - lastActive < minutes * 60_000)
       return;

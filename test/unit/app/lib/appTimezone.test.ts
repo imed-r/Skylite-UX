@@ -139,8 +139,9 @@ describe("app calendar conversions under host TZ mismatch", () => {
     registerTimezone("America/Chicago");
 
     const thursday = new CalendarDate(2026, 1, 15);
-    expect(startOfAppWeek(thursday).toString()).toBe("2026-01-11");
-    expect(addAppDays(startOfAppWeek(thursday), 6).toString()).toBe("2026-01-17");
+    expect(startOfAppWeek(thursday).toString()).toBe("2026-01-12");
+    expect(startOfAppWeek(new CalendarDate(2026, 1, 18)).toString()).toBe("2026-01-12");
+    expect(addAppDays(startOfAppWeek(thursday), 6).toString()).toBe("2026-01-18");
   });
 
   it("formats instants in the app timezone", () => {
@@ -209,13 +210,13 @@ describe("issue #105 week today highlight", () => {
     const weekStart = startOfAppWeek(toAppCalendarDate(wednesdayChicagoEvening));
     const weekDays = Array.from({ length: 7 }, (_, i) => addAppDays(weekStart, i));
     expect(weekDays.map(day => day.toString())).toEqual([
-      "2026-01-11",
       "2026-01-12",
       "2026-01-13",
       "2026-01-14",
       "2026-01-15",
       "2026-01-16",
       "2026-01-17",
+      "2026-01-18",
     ]);
     expect(weekDays.some(day => isSameAppDay(day, wednesdayChicagoEvening))).toBe(true);
   });

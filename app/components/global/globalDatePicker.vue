@@ -45,6 +45,7 @@ function onUpdate(
   <UCalendar
     :model-value="effectiveValue"
     class="p-2"
+    :week-starts-on="1"
     :disabled="disabled"
     :min-value="minValue"
     :max-value="maxValue"

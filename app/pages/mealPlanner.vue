@@ -246,7 +246,6 @@ async function handleDelete(entry: MealPlanEntry) {
           :weeks="monthWeeks"
           :events="visibleEvents"
           :is-current-month="isCurrentMonth"
-          :empty-label="emptyLabel"
           @event-click="openEntry"
         >
           <template #event="slotProps">

@@ -8,7 +8,7 @@ import { toPlainText } from "~/lib/home";
 const state = vi.hoisted(() => ({
   path: "/settings",
   minutes: undefined as number | undefined,
-  timers: [] as { paused: boolean; endsAt: number }[],
+  timers: [] as { id: string }[],
   navigateTo: vi.fn(),
 }));
 
@@ -69,11 +69,20 @@ describe("useIdleReturn", () => {
     expect(state.navigateTo).not.toHaveBeenCalled();
   });
 
-  it("waits for a running timer on the timer page", async () => {
-    await start({ path: "/timer", timers: [{ paused: false, endsAt: Date.now() + 10 * MINUTE }] });
-    vi.advanceTimersByTime(11 * MINUTE);
+  it("stays on the drawing page", async () => {
+    await start({ path: "/draw" });
+    vi.advanceTimersByTime(60 * MINUTE);
     expect(state.navigateTo).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(2 * MINUTE);
+  });
+
+  it("stays on the timer page only while it has timers", async () => {
+    await start({ path: "/timer", timers: [{ id: "t" }] });
+    vi.advanceTimersByTime(60 * MINUTE);
+    expect(state.navigateTo).not.toHaveBeenCalled();
+    wrapper.unmount();
+
+    await start({ path: "/timer" });
+    vi.advanceTimersByTime(3 * MINUTE);
     expect(state.navigateTo).toHaveBeenCalledOnce();
   });
 });

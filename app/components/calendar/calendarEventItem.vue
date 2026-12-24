@@ -94,16 +94,6 @@ const isSameDateTime = computed(() => {
   return displayStart.value.getTime() === displayEnd.value.getTime();
 });
 
-function isPast(date: Date) {
-  return date < getStableDate();
-}
-
-function isEventPast(event: CalendarEvent): boolean {
-  const endDate
-    = event.end instanceof Date ? event.end : parseStableDate(event.end);
-  return isPast(endDate);
-}
-
 function handleClick(e: MouseEvent) {
   emit("click", e);
   props.onClick?.(e);
@@ -136,7 +126,7 @@ function handleKeydown(e: KeyboardEvent) {
 
 <template>
   <div
-    class="focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col gap-1 rounded text-left transition outline-none focus-visible:ring-[3px] data-past-event:line-through data-past-event:opacity-90 cursor-pointer"
+    class="focus-visible:border-ring focus-visible:ring-ring/50 flex w-full flex-col gap-1 rounded text-left transition outline-none focus-visible:ring-[3px] cursor-pointer"
     :class="[
       isCompact ? 'px-1 py-0.5' : 'p-2',
       typeof eventColorClasses === 'string' ? eventColorClasses : className,
@@ -146,7 +136,6 @@ function handleKeydown(e: KeyboardEvent) {
         ? eventColorClasses
         : undefined
     "
-    :data-past-event="isEventPast(event) || undefined"
     tabindex="0"
     role="button"
     :aria-label="`Calendar event: ${event.title}`"
