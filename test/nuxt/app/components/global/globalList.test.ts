@@ -342,7 +342,7 @@ describe("GlobalList", () => {
         props: { lists, loading: false },
       });
       const html = wrapper.html();
-      expect(html).toContain("grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))]");
+      expect(html).toContain("grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))]");
       expect(html).toContain("auto-rows-[minmax(24rem,1fr)]");
       expect(html).not.toContain("min-w-80");
       expect(html).not.toContain("sticky top-0");

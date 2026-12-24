@@ -24,6 +24,7 @@ import GlobalList from "~/components/global/globalList.vue";
 import ShoppingListDialog from "~/components/shopping/shoppingListDialog.vue";
 import ShoppingListItemDialog from "~/components/shopping/shoppingListItemDialog.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
+import { useLiveRefresh } from "~/composables/useLiveRefresh";
 import { useStableDate } from "~/composables/useStableDate";
 import {
   getFieldsForItem,
@@ -54,6 +55,8 @@ const {
 } = useShoppingIntegrations();
 const { showError, showWarning } = useAlertToast();
 const { pageHeaderClass } = useAppLayout();
+
+useLiveRefresh(["native-shopping-lists"]);
 
 const listDialog = ref(false);
 const itemDialog = ref(false);

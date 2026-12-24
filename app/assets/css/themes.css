@@ -1,0 +1,494 @@
+/*
+ * Display themes. A palette sets ten colors; everything else is mixed from them,
+ * so a theme needs no other code. To add one: a palette here, an entry in
+ * lib/themes.ts, and pictures in public/art/themes and public/art/motifs.
+ */
+[data-theme="peacock"] {
+  --t-bg: #3f6b6e;
+  --t-motif: #5b8785;
+  --t-deep: #12282d;
+  --t-accent: #2b6a70;
+  --t-glow: #7cc3bf;
+  --t-weather: #3d6488;
+  --t-agenda: #2b6a70;
+  --t-tasks: #4d7350;
+  --t-dinner: #936a24;
+  --t-chores: #6d5785;
+  --t-pattern: url("/art/motifs/peacock.svg");
+}
+
+[data-theme="zebra"] {
+  --t-bg: #55585c;
+  --t-motif: #8b8e90;
+  --t-deep: #17191c;
+  --t-accent: #474c54;
+  --t-glow: #d3d7dc;
+  --t-weather: #4b6886;
+  --t-agenda: #474c54;
+  --t-tasks: #5a6f58;
+  --t-dinner: #8d6b34;
+  --t-chores: #7a5672;
+  --t-pattern: url("/art/motifs/zebra.svg");
+}
+
+[data-theme="leopard"] {
+  --t-bg: #b58a52;
+  --t-motif: #7d5a30;
+  --t-deep: #2b1c0e;
+  --t-accent: #8a5a22;
+  --t-glow: #efc583;
+  --t-weather: #5a6f80;
+  --t-agenda: #8a5a22;
+  --t-tasks: #6a6d36;
+  --t-dinner: #a05a2c;
+  --t-chores: #80505c;
+  --t-pattern: url("/art/motifs/leopard.svg");
+}
+
+[data-theme="giraffe"] {
+  --t-bg: #c9a874;
+  --t-motif: #a3713c;
+  --t-deep: #2f1d10;
+  --t-accent: #875426;
+  --t-glow: #f0c48c;
+  --t-weather: #55748a;
+  --t-agenda: #875426;
+  --t-tasks: #61713c;
+  --t-dinner: #9c641e;
+  --t-chores: #8a5262;
+  --t-pattern: url("/art/motifs/giraffe.svg");
+}
+
+[data-theme="tiger"] {
+  --t-bg: #c07a3c;
+  --t-motif: #7a4620;
+  --t-deep: #2a170b;
+  --t-accent: #98501c;
+  --t-glow: #f6b273;
+  --t-weather: #56708a;
+  --t-agenda: #98501c;
+  --t-tasks: #63703a;
+  --t-dinner: #966a1e;
+  --t-chores: #84505e;
+  --t-pattern: url("/art/motifs/tiger.svg");
+}
+
+[data-theme="flamingo"] {
+  --t-bg: #c0808a;
+  --t-motif: #d29aa2;
+  --t-deep: #3a1820;
+  --t-accent: #a5475e;
+  --t-glow: #f6b0bd;
+  --t-weather: #447a88;
+  --t-agenda: #a5475e;
+  --t-tasks: #4f7a5c;
+  --t-dinner: #a8622e;
+  --t-chores: #8a5488;
+  --t-pattern: url("/art/motifs/flamingo.svg");
+}
+
+[data-theme="butterfly"] {
+  --t-bg: #6f7fae;
+  --t-motif: #8a99c2;
+  --t-deep: #1a2140;
+  --t-accent: #4c5fa0;
+  --t-glow: #b5c4f7;
+  --t-weather: #3f759b;
+  --t-agenda: #4c5fa0;
+  --t-tasks: #4d7a5a;
+  --t-dinner: #a2652a;
+  --t-chores: #8a559a;
+  --t-pattern: url("/art/motifs/butterfly.svg");
+}
+
+[data-theme="sea-turtle"] {
+  --t-bg: #4a8a83;
+  --t-motif: #66a29a;
+  --t-deep: #0e2b2a;
+  --t-accent: #226e67;
+  --t-glow: #83d6cb;
+  --t-weather: #2f7198;
+  --t-agenda: #226e67;
+  --t-tasks: #4d7643;
+  --t-dinner: #98641f;
+  --t-chores: #a3565a;
+  --t-pattern: url("/art/motifs/sea-turtle.svg");
+}
+
+[data-theme="ladybug"] {
+  --t-bg: #6f9160;
+  --t-motif: #8aa87b;
+  --t-deep: #1c2a16;
+  --t-accent: #a33e38;
+  --t-glow: #f3a79f;
+  --t-weather: #4b768c;
+  --t-agenda: #4f7440;
+  --t-tasks: #4f7440;
+  --t-dinner: #98691f;
+  --t-chores: #a33e38;
+  --t-pattern: url("/art/motifs/ladybug.svg");
+}
+
+[data-theme="puppies"] {
+  --t-bg: #a08468;
+  --t-motif: #b69c82;
+  --t-deep: #2c2018;
+  --t-accent: #7d5938;
+  --t-glow: #e6c19a;
+  --t-weather: #4f7390;
+  --t-agenda: #7d5938;
+  --t-tasks: #62733f;
+  --t-dinner: #a0602c;
+  --t-chores: #8a5468;
+  --t-pattern: url("/art/motifs/puppies.svg");
+}
+
+[data-theme="carnival"] {
+  --t-bg: #4d8891;
+  --t-motif: #69a0a8;
+  --t-deep: #12282e;
+  --t-accent: #b04c4a;
+  --t-glow: #f7b0a6;
+  --t-weather: #37719a;
+  --t-agenda: #267079;
+  --t-tasks: #4a7656;
+  --t-dinner: #a4661c;
+  --t-chores: #7d5796;
+  --t-pattern: url("/art/motifs/carnival.svg");
+}
+
+[data-theme="space"] {
+  --t-bg: #363a63;
+  --t-motif: #5a5f8c;
+  --t-deep: #11132b;
+  --t-accent: #50569a;
+  --t-glow: #b9bdf6;
+  --t-weather: #3f6a9c;
+  --t-agenda: #50569a;
+  --t-tasks: #4c7480;
+  --t-dinner: #97682c;
+  --t-chores: #87519a;
+  --t-pattern: url("/art/motifs/space.svg");
+}
+
+[data-theme="dinosaurs"] {
+  --t-bg: #6d8a5c;
+  --t-motif: #87a275;
+  --t-deep: #1b2913;
+  --t-accent: #4c6e38;
+  --t-glow: #b4d89b;
+  --t-weather: #4b7489;
+  --t-agenda: #4c6e38;
+  --t-tasks: #71702c;
+  --t-dinner: #a35f2e;
+  --t-chores: #7f587e;
+  --t-pattern: url("/art/motifs/dinosaurs.svg");
+}
+
+[data-theme="unicorn"] {
+  --t-bg: #a58abf;
+  --t-motif: #baa3d0;
+  --t-deep: #2a1b3b;
+  --t-accent: #7d529c;
+  --t-glow: #dcbcf5;
+  --t-weather: #4876a2;
+  --t-agenda: #7d529c;
+  --t-tasks: #467a72;
+  --t-dinner: #a8612f;
+  --t-chores: #ad4c80;
+  --t-pattern: url("/art/motifs/unicorn.svg");
+}
+
+[data-theme="trucks"] {
+  --t-bg: #b08a45;
+  --t-motif: #c4a263;
+  --t-deep: #2a2010;
+  --t-accent: #83601a;
+  --t-glow: #f0cd7c;
+  --t-weather: #4b708c;
+  --t-agenda: #83601a;
+  --t-tasks: #55733f;
+  --t-dinner: #a4572b;
+  --t-chores: #6d5f86;
+  --t-pattern: url("/art/motifs/trucks.svg");
+}
+
+[data-theme="sports"] {
+  --t-bg: #4a7d5a;
+  --t-motif: #66967a;
+  --t-deep: #10281a;
+  --t-accent: #2c6b45;
+  --t-glow: #97d8ae;
+  --t-weather: #38709a;
+  --t-agenda: #2c6b45;
+  --t-tasks: #5f7030;
+  --t-dinner: #a75f24;
+  --t-chores: #845690;
+  --t-pattern: url("/art/motifs/sports.svg");
+}
+
+[data-theme="music"] {
+  --t-bg: #8a5f78;
+  --t-motif: #a27a91;
+  --t-deep: #2e1826;
+  --t-accent: #8b4468;
+  --t-glow: #efb1ce;
+  --t-weather: #4c6f98;
+  --t-agenda: #8b4468;
+  --t-tasks: #4e7560;
+  --t-dinner: #9f652a;
+  --t-chores: #6f569c;
+  --t-pattern: url("/art/motifs/music.svg");
+}
+
+[data-theme="winter"] {
+  --t-bg: #6c88a3;
+  --t-motif: #88a2b9;
+  --t-deep: #14233a;
+  --t-accent: #3a6289;
+  --t-glow: #9cc7ea;
+  --t-weather: #4a6f9c;
+  --t-agenda: #2f6580;
+  --t-tasks: #55708a;
+  --t-dinner: #85724c;
+  --t-chores: #675f93;
+  --t-pattern: url("/art/motifs/winter.svg");
+}
+
+[data-theme="spring"] {
+  --t-bg: #86a884;
+  --t-motif: #a0be9c;
+  --t-deep: #1b2e20;
+  --t-accent: #47764b;
+  --t-glow: #a5d6a0;
+  --t-weather: #497b90;
+  --t-agenda: #47764b;
+  --t-tasks: #75762f;
+  --t-dinner: #a4613b;
+  --t-chores: #9a5a7c;
+  --t-pattern: url("/art/motifs/spring.svg");
+}
+
+[data-theme="summer"] {
+  --t-bg: #4f8f9b;
+  --t-motif: #6ba6af;
+  --t-deep: #0f2b33;
+  --t-accent: #1f6f80;
+  --t-glow: #84d3df;
+  --t-weather: #2f74a0;
+  --t-agenda: #1f6f80;
+  --t-tasks: #4a7a4a;
+  --t-dinner: #a7651c;
+  --t-chores: #b0564c;
+  --t-pattern: url("/art/motifs/summer.svg");
+}
+
+[data-theme="autumn"] {
+  --t-bg: #8d5f42;
+  --t-motif: #a5785a;
+  --t-deep: #2e1b12;
+  --t-accent: #96512a;
+  --t-glow: #eeae7a;
+  --t-weather: #5c6d78;
+  --t-agenda: #96512a;
+  --t-tasks: #6b6f34;
+  --t-dinner: #98681c;
+  --t-chores: #7f4a56;
+  --t-pattern: url("/art/motifs/autumn.svg");
+}
+
+[data-theme="birthday"] {
+  --t-bg: #7d70a8;
+  --t-motif: #968abd;
+  --t-deep: #231c3b;
+  --t-accent: #6a529c;
+  --t-glow: #c5b2f2;
+  --t-weather: #40749c;
+  --t-agenda: #6a529c;
+  --t-tasks: #3f7a6c;
+  --t-dinner: #a4621a;
+  --t-chores: #b04e7d;
+  --t-pattern: url("/art/motifs/birthday.svg");
+}
+
+[data-theme="new-year"] {
+  --t-bg: #2f3a61;
+  --t-motif: #505c88;
+  --t-deep: #10162c;
+  --t-accent: #46548c;
+  --t-glow: #dcc27a;
+  --t-weather: #46648f;
+  --t-agenda: #46548c;
+  --t-tasks: #5b6780;
+  --t-dinner: #8d6c28;
+  --t-chores: #76578a;
+  --t-pattern: url("/art/motifs/new-year.svg");
+}
+
+[data-theme="valentines"] {
+  --t-bg: #a8667a;
+  --t-motif: #bd8092;
+  --t-deep: #351722;
+  --t-accent: #a23f5e;
+  --t-glow: #f3a9bd;
+  --t-weather: #6b6f9c;
+  --t-agenda: #a23f5e;
+  --t-tasks: #8a5c6d;
+  --t-dinner: #aa6238;
+  --t-chores: #86508a;
+  --t-pattern: url("/art/motifs/valentines.svg");
+}
+
+[data-theme="easter"] {
+  --t-bg: #9187b5;
+  --t-motif: #aaa1ca;
+  --t-deep: #251f3a;
+  --t-accent: #6c5b9e;
+  --t-glow: #cbbcf5;
+  --t-weather: #4c7a9b;
+  --t-agenda: #6c5b9e;
+  --t-tasks: #4f7c57;
+  --t-dinner: #976a20;
+  --t-chores: #a8567f;
+  --t-pattern: url("/art/motifs/easter.svg");
+}
+
+[data-theme="independence"] {
+  --t-bg: #3a5278;
+  --t-motif: #58709a;
+  --t-deep: #111d33;
+  --t-accent: #2f558c;
+  --t-glow: #9fbff0;
+  --t-weather: #35689a;
+  --t-agenda: #2f558c;
+  --t-tasks: #5a6a80;
+  --t-dinner: #9c5a4e;
+  --t-chores: #a83f48;
+  --t-pattern: url("/art/motifs/independence.svg");
+}
+
+[data-theme="halloween"] {
+  --t-bg: #43364f;
+  --t-motif: #64556f;
+  --t-deep: #1a1322;
+  --t-accent: #a4531a;
+  --t-glow: #f7a55a;
+  --t-weather: #5b6086;
+  --t-agenda: #7a4a8c;
+  --t-tasks: #5e6b3a;
+  --t-dinner: #a4531a;
+  --t-chores: #7a4a8c;
+  --t-pattern: url("/art/motifs/halloween.svg");
+}
+
+[data-theme="thanksgiving"] {
+  --t-bg: #7f5d3f;
+  --t-motif: #987656;
+  --t-deep: #2a1c10;
+  --t-accent: #8a5424;
+  --t-glow: #e7b578;
+  --t-weather: #65706c;
+  --t-agenda: #8a5424;
+  --t-tasks: #6f6d33;
+  --t-dinner: #a5661f;
+  --t-chores: #87463c;
+  --t-pattern: url("/art/motifs/thanksgiving.svg");
+}
+
+[data-theme="christmas"] {
+  --t-bg: #33604b;
+  --t-motif: #4f7c66;
+  --t-deep: #10261b;
+  --t-accent: #a23a3c;
+  --t-glow: #f0a29c;
+  --t-weather: #48708a;
+  --t-agenda: #2f6b4c;
+  --t-tasks: #2f6b4c;
+  --t-dinner: #906c22;
+  --t-chores: #a23a3c;
+  --t-pattern: url("/art/motifs/christmas.svg");
+}
+
+[data-theme] {
+  --t-card: color-mix(in oklab, var(--t-bg) 5%, #ffffff);
+  --t-tint: color-mix(in oklab, var(--t-bg) 16%, #ffffff);
+  --t-line: color-mix(in oklab, var(--t-bg) 38%, #ffffff);
+  --t-ink: var(--t-deep);
+  --t-soft: color-mix(in oklab, var(--t-deep) 72%, #ffffff);
+  --t-on-accent: #ffffff;
+  /* How far section colors are lightened when used for icons and lines */
+  --t-lift: 0%;
+}
+
+/* At night every color is mixed into the deep shade, and accents turn light. */
+.dark[data-theme],
+.dark [data-theme] {
+  --t-bg: color-mix(in oklab, var(--t-deep) 82%, #000000);
+  --t-motif: color-mix(in oklab, var(--t-deep) 88%, #ffffff);
+  --t-card: color-mix(in oklab, var(--t-deep) 92%, #ffffff);
+  --t-tint: color-mix(in oklab, var(--t-deep) 80%, #ffffff);
+  --t-line: color-mix(in oklab, var(--t-deep) 66%, #ffffff);
+  --t-ink: #f4f7f7;
+  --t-soft: color-mix(in oklab, var(--t-deep) 26%, #ffffff);
+  --t-accent: var(--t-glow);
+  --t-on-accent: var(--t-deep);
+  --t-lift: 45%;
+}
+
+/* The palette as Nuxt UI colors, for every other page and dialog. */
+html[data-theme] {
+  --ui-primary: var(--t-accent);
+  --ui-color-primary-50: color-mix(in oklab, var(--t-accent) 8%, #ffffff);
+  --ui-color-primary-100: color-mix(in oklab, var(--t-accent) 16%, #ffffff);
+  --ui-color-primary-200: color-mix(in oklab, var(--t-accent) 32%, #ffffff);
+  --ui-color-primary-300: color-mix(in oklab, var(--t-accent) 52%, #ffffff);
+  --ui-color-primary-400: color-mix(in oklab, var(--t-accent) 76%, #ffffff);
+  --ui-color-primary-500: color-mix(in oklab, var(--t-accent) 100%, #000000);
+  --ui-color-primary-600: color-mix(in oklab, var(--t-accent) 90%, #000000);
+  --ui-color-primary-700: color-mix(in oklab, var(--t-accent) 76%, #000000);
+  --ui-color-primary-800: color-mix(in oklab, var(--t-accent) 62%, #000000);
+  --ui-color-primary-900: color-mix(in oklab, var(--t-accent) 48%, #000000);
+  --ui-color-primary-950: color-mix(in oklab, var(--t-accent) 34%, #000000);
+  --ui-bg: var(--t-card);
+  --ui-bg-muted: color-mix(in oklab, var(--t-tint) 45%, var(--t-card));
+  --ui-bg-elevated: var(--t-tint);
+  --ui-bg-accented: color-mix(in oklab, var(--t-line) 60%, var(--t-card));
+  --ui-bg-inverted: var(--t-ink);
+  --ui-text: var(--t-ink);
+  --ui-text-highlighted: var(--t-ink);
+  --ui-text-toned: var(--t-soft);
+  --ui-text-muted: var(--t-soft);
+  --ui-text-dimmed: color-mix(in oklab, var(--t-soft) 75%, var(--t-card));
+  --ui-text-inverted: var(--t-on-accent);
+  --ui-border: var(--t-line);
+  --ui-border-muted: color-mix(in oklab, var(--t-line) 60%, var(--t-card));
+  --ui-border-accented: color-mix(in oklab, var(--t-line) 80%, var(--t-ink));
+}
+
+/* Patterned backdrop behind every page */
+.theme-field {
+  position: relative;
+  isolation: isolate;
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+
+.theme-field::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--t-motif);
+  mask: var(--t-pattern) 0 0 / 220px;
+}
+
+[data-theme="peacock"] .theme-field::before {
+  mask-size: 192px;
+  opacity: 0.55;
+}
+
+/* Animal prints cover far more of the screen than pictures do, so they stay faint */
+:is([data-theme="zebra"], [data-theme="leopard"], [data-theme="giraffe"], [data-theme="tiger"]) .theme-field::before {
+  mask-size: 300px;
+  opacity: 0.6;
+}

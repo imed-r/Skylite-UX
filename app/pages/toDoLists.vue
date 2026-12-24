@@ -8,21 +8,19 @@ import type {
   BaseListItem,
   Todo,
   TodoColumn,
-  TodoList,
   TodoListItem,
 } from "~/types/database";
 import type {
-  AnyListWithIntegration,
   TodoListWithIntegration,
   TodoSortMode,
 } from "~/types/ui";
 
 import GlobalFloatingActionButton from "~/components/global/globalFloatingActionButton.vue";
 import GlobalList from "~/components/global/globalList.vue";
-import TodoColumnDialog from "~/components/todos/todoColumnDialog.vue";
 import TodoDetailDialog from "~/components/todos/todoDetailDialog.vue";
 import TodoItemDialog from "~/components/todos/todoItemDialog.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
+import { useLiveRefresh } from "~/composables/useLiveRefresh";
 import { useStableDate } from "~/composables/useStableDate";
 import { useTodoColumns } from "~/composables/useTodoColumns";
 import { useTodoPreferences } from "~/composables/useTodoPreferences";
@@ -83,6 +81,7 @@ function getTodoComparator(mode: TodoSortMode): (a: Todo, b: Todo) => number {
 
 const { data: todoColumns } = useNuxtData<TodoColumn[]>("todo-columns");
 const { data: todos } = useNuxtData<Todo[]>("todos");
+useLiveRefresh(["todos", "todo-columns"]);
 const {
   updateTodo,
   createTodo,
@@ -91,13 +90,7 @@ const {
   clearCompleted,
   loading: todosLoading,
 } = useTodos();
-const {
-  updateTodoColumn,
-  createTodoColumn,
-  deleteTodoColumn,
-  reorderTodoColumns,
-  loading: columnsLoading,
-} = useTodoColumns();
+const { loading: columnsLoading } = useTodoColumns();
 
 const mutableTodoColumns = computed(
   () =>
@@ -115,12 +108,9 @@ const mutableTodoColumns = computed(
 );
 
 const todoItemDialog = ref(false);
-const todoColumnDialog = ref(false);
 const todoDetailDialog = ref(false);
 const editingTodo = ref<TodoListItem | null>(null);
-const editingColumn = ref<TodoList | null>(null);
 const viewingTodo = ref<TodoListItem | null>(null);
-const reorderingColumns = ref(new Set<string>());
 
 const editingTodoTyped = computed<TodoListItem | undefined>(
   () => editingTodo.value as TodoListItem | undefined,
@@ -242,7 +232,7 @@ function describeSave(todoData: TodoListItem, verb: "created" | "updated"): stri
     cutoff,
   );
   return hidden
-    ? `Successfully ${verb}. Todo is not visible because it's due outside the current due filter.`
+    ? `Successfully ${verb}. The task is not visible because it's due outside the current due filter.`
     : `Successfully ${verb}`;
 }
 
@@ -398,209 +388,6 @@ async function handleTodoDelete(todoId: string, stopRecurrence = false) {
   }
 }
 
-async function handleColumnSave(columnData: { name: string }) {
-  try {
-    if (editingColumn.value?.id) {
-      const { data: cachedColumns } = useNuxtData("todo-columns");
-      const previousColumns = cachedColumns.value
-        ? [...cachedColumns.value]
-        : [];
-
-      if (cachedColumns.value && Array.isArray(cachedColumns.value)) {
-        const columnIndex = cachedColumns.value.findIndex(
-          (c: TodoColumn) => c.id === editingColumn.value!.id,
-        );
-        if (columnIndex !== -1) {
-          cachedColumns.value[columnIndex] = {
-            ...cachedColumns.value[columnIndex],
-            ...columnData,
-          };
-        }
-      }
-
-      try {
-        await updateTodoColumn(editingColumn.value.id, columnData);
-        consola.debug("Todo Lists: Todo column updated successfully");
-      }
-      catch (error) {
-        if (cachedColumns.value && previousColumns.length > 0) {
-          cachedColumns.value.splice(
-            0,
-            cachedColumns.value.length,
-            ...previousColumns,
-          );
-        }
-        throw error;
-      }
-    }
-    else {
-      const { data: cachedColumns } = useNuxtData("todo-columns");
-      const previousColumns = cachedColumns.value
-        ? [...cachedColumns.value]
-        : [];
-      const newColumn = {
-        ...columnData,
-        id: `temp-${Date.now()}`,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        isDefault: false,
-        order: (cachedColumns.value?.length || 0) + 1,
-        user: null,
-        _count: { todos: 0 },
-      };
-
-      if (cachedColumns.value && Array.isArray(cachedColumns.value)) {
-        cachedColumns.value.push(newColumn);
-      }
-
-      try {
-        const createdColumn = await createTodoColumn(columnData);
-        consola.debug("Todo Lists: Todo column created successfully");
-
-        if (cachedColumns.value && Array.isArray(cachedColumns.value)) {
-          const tempIndex = cachedColumns.value.findIndex(
-            (c: TodoColumn) => c.id === newColumn.id,
-          );
-          if (tempIndex !== -1) {
-            cachedColumns.value[tempIndex] = createdColumn;
-          }
-        }
-      }
-      catch (error) {
-        if (cachedColumns.value && previousColumns.length > 0) {
-          cachedColumns.value.splice(
-            0,
-            cachedColumns.value.length,
-            ...previousColumns,
-          );
-        }
-        throw error;
-      }
-    }
-
-    todoColumnDialog.value = false;
-    editingColumn.value = null;
-  }
-  catch (error) {
-    consola.error("Todo Lists: Failed to save todo column:", error);
-  }
-}
-
-async function handleColumnDelete(columnId: string) {
-  try {
-    const { data: cachedColumns } = useNuxtData("todo-columns");
-    const previousColumns = cachedColumns.value ? [...cachedColumns.value] : [];
-
-    if (cachedColumns.value && Array.isArray(cachedColumns.value)) {
-      cachedColumns.value.splice(
-        0,
-        cachedColumns.value.length,
-        ...cachedColumns.value.filter((c: TodoColumn) => c.id !== columnId),
-      );
-    }
-
-    try {
-      await deleteTodoColumn(columnId);
-      consola.debug("Todo Lists: Todo column deleted successfully");
-    }
-    catch (error) {
-      if (cachedColumns.value && previousColumns.length > 0) {
-        cachedColumns.value.splice(
-          0,
-          cachedColumns.value.length,
-          ...previousColumns,
-        );
-      }
-      throw error;
-    }
-  }
-  catch (error) {
-    consola.error("Todo Lists: Failed to delete todo column:", error);
-  }
-}
-
-async function handleReorderColumn(
-  columnIndex: number,
-  direction: "left" | "right",
-) {
-  if (!todoColumns.value)
-    return;
-
-  const column = todoColumns.value[columnIndex];
-  if (!column)
-    return;
-
-  if (reorderingColumns.value.has(column.id))
-    return;
-
-  const targetIndex = direction === "left" ? columnIndex - 1 : columnIndex + 1;
-
-  if (targetIndex < 0 || targetIndex >= todoColumns.value.length)
-    return;
-
-  reorderingColumns.value.add(column.id);
-
-  try {
-    const { data: cachedColumns } = useNuxtData("todo-columns");
-    const previousColumns = cachedColumns.value ? [...cachedColumns.value] : [];
-
-    try {
-      await reorderTodoColumns(columnIndex, targetIndex);
-      consola.debug("Todo Lists: Column reordered successfully");
-
-      if (cachedColumns.value && Array.isArray(cachedColumns.value)) {
-        const columns = [...cachedColumns.value].sort(
-          (a, b) => (a.order || 0) - (b.order || 0),
-        );
-        const currentIndex = columns.findIndex(
-          (c: TodoColumn) => c.id === column.id,
-        );
-
-        if (currentIndex !== -1) {
-          if (direction === "left" && currentIndex > 0) {
-            [columns[currentIndex], columns[currentIndex - 1]] = [
-              columns[currentIndex - 1],
-              columns[currentIndex],
-            ];
-            columns[currentIndex].order = currentIndex;
-            columns[currentIndex - 1].order = currentIndex - 1;
-          }
-          else if (
-            direction === "right"
-            && currentIndex < columns.length - 1
-          ) {
-            [columns[currentIndex], columns[currentIndex + 1]] = [
-              columns[currentIndex + 1],
-              columns[currentIndex],
-            ];
-            columns[currentIndex].order = currentIndex;
-            columns[currentIndex + 1].order = currentIndex + 1;
-          }
-
-          cachedColumns.value.splice(0, cachedColumns.value.length, ...columns);
-        }
-      }
-    }
-    catch (error) {
-      if (cachedColumns.value && previousColumns.length > 0) {
-        cachedColumns.value.splice(
-          0,
-          cachedColumns.value.length,
-          ...previousColumns,
-        );
-      }
-      throw error;
-    }
-  }
-  catch (error) {
-    consola.error("Todo Lists: Failed to reorder column:", error);
-    showError("Failed to Reorder Column", "Failed to reorder column. Please try again.");
-  }
-  finally {
-    reorderingColumns.value.delete(column.id);
-  }
-}
-
 async function handleClearCompleted(columnId: string) {
   try {
     const { data: cachedTodos } = useNuxtData("todos");
@@ -631,11 +418,6 @@ async function handleClearCompleted(columnId: string) {
   catch (error) {
     consola.error("Todo Lists: Failed to clear completed todos:", error);
   }
-}
-
-function openEditColumn(column: TodoListWithIntegration) {
-  editingColumn.value = { ...column };
-  todoColumnDialog.value = true;
 }
 
 async function handleToggleTodo(itemId: string, completed: boolean) {
@@ -689,7 +471,7 @@ async function handleToggleTodo(itemId: string, completed: boolean) {
       />
       <div role="status" class="sr-only">
         <template v-if="todoFilterSummary.hidden > 0">
-          Showing {{ todoFilterSummary.visible }} of {{ todoFilterSummary.total }} todos
+          Showing {{ todoFilterSummary.visible }} of {{ todoFilterSummary.total }} tasks
         </template>
       </div>
     </div>
@@ -699,50 +481,32 @@ async function handleToggleTodo(itemId: string, completed: boolean) {
         :lists="todoLists"
         :loading="columnsLoading || todosLoading"
         empty-state-icon="i-lucide-list-todo"
-        empty-state-title="No todo lists found"
-        empty-state-description="Create your first todo column to get started"
+        empty-state-title="No tasks yet"
+        empty-state-description="Add a task to get started"
         :show-reorder="false"
         item-sort-mode="auto"
-        :show-edit="
-          (list: AnyListWithIntegration) =>
-            'isDefault' in list ? !list.isDefault : true
-        "
+        :show-edit="false"
         show-add
         show-edit-item
         show-completed
         show-progress
         show-integration-icons
         show-detail
-        @create="
-          todoColumnDialog = true;
-          editingColumn = null;
-        "
-        @edit="openEditColumn($event as TodoListWithIntegration)"
         @add-item="openCreateTodo($event)"
         @edit-item="openEditTodo($event)"
         @view-item="openTodoDetail($event)"
         @toggle-item="handleToggleTodo"
-        @reorder-list="
-          (listId: string, direction: 'up' | 'down') =>
-            handleReorderColumn(
-              todoLists.findIndex((l) => l.id === listId),
-              direction === 'up' ? 'left' : 'right',
-            )
-        "
         @clear-completed="handleClearCompleted"
       />
     </div>
 
     <GlobalFloatingActionButton
       icon="i-lucide-plus"
-      label="Add new todo column"
+      label="Add new task"
       color="primary"
       size="lg"
       position="bottom-right"
-      @click="
-        todoColumnDialog = true;
-        editingColumn = null;
-      "
+      @click="openCreateTodo(todoColumns?.[0]?.id)"
     />
 
     <TodoItemDialog
@@ -765,17 +529,6 @@ async function handleToggleTodo(itemId: string, completed: boolean) {
         viewingTodo = null;
       "
       @edit="handleTodoDetailEdit"
-    />
-
-    <TodoColumnDialog
-      :is-open="todoColumnDialog"
-      :column="editingColumn ?? undefined"
-      @close="
-        todoColumnDialog = false;
-        editingColumn = null;
-      "
-      @save="handleColumnSave"
-      @delete="handleColumnDelete"
     />
   </div>
 </template>

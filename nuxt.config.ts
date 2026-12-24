@@ -16,6 +16,7 @@ export default defineNuxtConfig({
   ssr: !isDemo,
 
   runtimeConfig: {
+    todoistApiUrl: "https://api.todoist.com/api/v1",
     public: {
       skyliteVersion: pkg.version,
       nuxtVersion: pkg.devDependencies.nuxt,
@@ -38,8 +39,20 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
+        name: "Figtree",
+        provider: "google",
+        weights: ["400 700"],
+        global: true,
+      },
+      {
+        name: "Marcellus",
+        provider: "google",
+        global: true,
+      },
+      {
         name: "Inclusive Sans",
         provider: "google",
+        weights: ["400 700"],
         global: true,
       },
       {
@@ -81,6 +94,7 @@ export default defineNuxtConfig({
           "**/global/globalAppLoading.vue",
           "**/global/globalSideBar.vue",
           "**/global/globalDock.vue",
+          "**/global/globalNavItems.vue",
         ],
       },
     ],
@@ -165,6 +179,7 @@ export default defineNuxtConfig({
     plugins: [
       "../server/plugins/01.logging.ts",
       "../server/plugins/02.syncManager.ts",
+      "../server/plugins/03.todoist.ts",
     ],
   },
 

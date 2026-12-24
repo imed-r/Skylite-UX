@@ -2,6 +2,7 @@ import {
   createSharedComposable,
   useMediaQuery,
   useMounted,
+  usePreferredDark,
   useStorage,
 } from "@vueuse/core";
 
@@ -48,12 +49,15 @@ function createAppLayout() {
   const phoneHeightQuery = useMediaQuery("(max-height: 499px)");
   const coarseQuery = useMediaQuery("(pointer: coarse)");
   const largeTabletQuery = useMediaQuery("(min-width: 700px) and (min-height: 700px)");
+  const wallQuery = useMediaQuery("(min-width: 1000px) and (min-height: 1400px), (min-width: 1900px) and (min-height: 1000px)");
   const wideQuery = useMediaQuery("(min-width: 900px)");
   const isDockHidden = useState("dock-hidden", () => false);
 
   const isPortrait = computed(() => isMounted.value && portraitQuery.value);
   const isPhone = computed(() => isMounted.value && phoneQuery.value);
   const isShortScreen = computed(() => isMounted.value && shortQuery.value);
+  /** A wall display, seen from across the room; app.vue enlarges its text at the same sizes */
+  const isWallScreen = computed(() => isMounted.value && wallQuery.value);
   const isWideScreen = computed(() => isMounted.value && wideQuery.value);
   const isPhoneDevice = computed(
     () => isMounted.value && coarseQuery.value && (phoneQuery.value || phoneHeightQuery.value),
@@ -92,6 +96,7 @@ function createAppLayout() {
     isPhone,
     isShortScreen,
     isLargeScreen,
+    isWallScreen,
     isWideLandscape,
     navigation,
     isDockAutoHide,
@@ -179,14 +184,14 @@ export function useClientPreferences() {
 
   if (import.meta.client) {
     const colorMode = useColorMode();
+    const deviceDark = usePreferredDark();
+    const afterDark = useAfterDark();
     const resolved = computed(() => {
       const mode = preferences.value?.colorMode ?? "system";
-      if (mode === "system") {
-        return typeof window !== "undefined"
-          && window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light";
-      }
+      if (mode === "system")
+        return deviceDark.value ? "dark" : "light";
+      if (mode === "auto")
+        return afterDark.value ? "dark" : "light";
       return mode;
     });
     watch(

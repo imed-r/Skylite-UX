@@ -2,7 +2,7 @@ import type { Ref } from "vue";
 
 import { mockNuxtImport } from "@nuxt/test-utils/runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 
 import { useAppLayout, useClientPreferences, useViewPreferences } from "~/composables/useClientPreferences";
 import { CALENDAR_MEALS_OPTIONS } from "~/types/ui";
@@ -72,6 +72,27 @@ describe("useClientPreferences storage", () => {
 
   it("defaults showWeekNumbers to false when the key is missing", async () => {
     expect((await loadPreferences())?.showWeekNumbers).toBe(false);
+  });
+});
+
+describe("automatic dark mode", () => {
+  it("follows the sun only while set to automatic", async () => {
+    const { updatePreferences } = useClientPreferences();
+    const colorMode = useColorMode();
+    const afterDark = useAfterDark();
+
+    updatePreferences({ colorMode: "auto" });
+    afterDark.value = true;
+    await nextTick();
+    expect(colorMode.preference).toBe("dark");
+    afterDark.value = false;
+    await nextTick();
+    expect(colorMode.preference).toBe("light");
+
+    updatePreferences({ colorMode: "light" });
+    afterDark.value = true;
+    await nextTick();
+    expect(colorMode.preference).toBe("light");
   });
 });
 

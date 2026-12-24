@@ -11,6 +11,7 @@ import GlobalFloatingActionButton from "~/components/global/globalFloatingAction
 import { useCalendar } from "~/composables/useCalendar";
 import { useCalendarIntegrations } from "~/composables/useCalendarIntegrations";
 import { useAppLayout, useClientPreferences } from "~/composables/useClientPreferences";
+import { useDinners } from "~/composables/useDinners";
 import {
   getMealsByDate,
   getMealSummaryDate,
@@ -39,7 +40,7 @@ const { getEventsForDateRange, useCalendarNavigation } = useCalendar();
 const { calendarIntegrations } = useCalendarIntegrations();
 const { pageHeaderClass } = useAppLayout();
 const { preferences } = useClientPreferences();
-const { hasMealIntegrations, trackMealRange } = useMealPlans();
+const { trackMealRange } = useMealPlans();
 
 const [DefineMealButton, ReuseMealButton] = createReusableTemplate<{ day: Date }>();
 
@@ -67,14 +68,33 @@ watch(() => props.initialView, (v) => {
     setView(v);
 });
 
-const calendarMeals = computed(() =>
-  hasMealIntegrations.value ? preferences.value?.calendarMeals ?? "off" : "off",
-);
+const calendarMeals = computed(() => preferences.value?.calendarMeals ?? "off");
 
 const mealsInRange = trackMealRange(viewRange, () => calendarMeals.value !== "off");
 
+const { data: dinners } = useDinners(
+  "calendar-dinners",
+  computed(() => ({
+    start: formatAppDateKey(viewRange.value.start),
+    end: formatAppDateKey(viewRange.value.end),
+  })),
+);
+
+const plannedMeals = computed<MealPlanEntry[]>(() => [
+  ...mealsInRange.value,
+  ...dinners.value.map(({ date, title }) => ({
+    id: date,
+    integrationId: "",
+    date,
+    entryType: "dinner" as const,
+    title,
+    text: "",
+    recipe: null,
+  })),
+]);
+
 const mealsByDateInRange = computed(() =>
-  calendarMeals.value === "off" ? new Map<string, MealPlanEntry[]>() : getMealsByDate(mealsInRange.value),
+  calendarMeals.value === "off" ? new Map<string, MealPlanEntry[]>() : getMealsByDate(plannedMeals.value),
 );
 
 const mealDatesInRange = computed(() => new Set(mealsByDateInRange.value.keys()));

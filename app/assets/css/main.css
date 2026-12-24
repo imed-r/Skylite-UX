@@ -1,8 +1,11 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "./themes.css";
+@import "./family.css";
 
 :root {
-  --app-font-sans: ui-sans-serif, system-ui, sans-serif;
+  --app-font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --app-font-display: "Marcellus", "Figtree", ui-serif, serif;
   --ui-text-dimmed: var(--ui-color-neutral-400);
   --ui-text-muted: var(--ui-color-neutral-500);
   --ui-text-toned: var(--ui-color-neutral-600);

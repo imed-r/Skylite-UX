@@ -208,7 +208,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
             <div
               class="inline-flex h-6 w-6 items-center justify-center rounded-full text-sm"
               :class="{
-                'bg-primary text-white': isToday(day),
+                'bg-primary text-inverted': isToday(day),
                 'text-muted': !isToday(day),
               }"
             >

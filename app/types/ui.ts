@@ -73,9 +73,10 @@ export type GlobalFloatingActionButtonProps = {
 };
 
 const SYSTEM_FONT_STACK = "ui-sans-serif, system-ui, sans-serif";
+const DEFAULT_FONT_STACK = `"Figtree", ${SYSTEM_FONT_STACK}`;
 
 const FONT_PREFERENCES = [
-  { value: "system", label: "System", stack: SYSTEM_FONT_STACK },
+  { value: "system", label: "Default (Figtree)", stack: DEFAULT_FONT_STACK },
   {
     value: "inclusiveSans",
     label: "Inclusive Sans",
@@ -123,6 +124,8 @@ export type ResolvedNavigation = "sidebar" | "dock";
 type NavigationItem = {
   path: string;
   label: string;
+  /** One word shown under the icon on larger screens */
+  shortLabel: string;
   icon: string;
 };
 
@@ -133,9 +136,13 @@ type MealEntryTypeOption = {
   iconClass: string;
 };
 
+/** "auto" is dark from sunset to sunrise at home; "system" copies the device. */
+export type ColorModePreference = "light" | "dark" | "auto" | "system";
+
 export type ClientPreferences = {
-  colorMode?: "light" | "dark" | "system";
-  notifications?: boolean;
+  colorMode?: ColorModePreference;
+  /** Minutes without a touch before returning to the home page; 0 stays put. */
+  idleMinutes?: number;
   font?: FontPreference;
   defaultView?: string;
   showWeekNumbers?: boolean;
@@ -144,15 +151,26 @@ export type ClientPreferences = {
 };
 
 export const MAIN_VIEW_OPTIONS: NavigationItem[] = [
-  { path: "/calendar", label: "Calendar", icon: "i-lucide-calendar-days" },
-  { path: "/toDoLists", label: "Todo Lists", icon: "i-lucide-list-todo" },
-  { path: "/shoppingLists", label: "Shopping Lists", icon: "i-lucide-shopping-cart" },
-  { path: "/mealPlanner", label: "Meal Planner", icon: "i-lucide-utensils" },
+  { path: "/home", label: "Home", shortLabel: "Home", icon: "i-lucide-house" },
+  { path: "/calendar", label: "Calendar", shortLabel: "Calendar", icon: "i-lucide-calendar-days" },
+  { path: "/toDoLists", label: "Tasks", shortLabel: "Tasks", icon: "i-lucide-list-todo" },
+  { path: "/shoppingLists", label: "Shopping Lists", shortLabel: "Shopping", icon: "i-lucide-shopping-cart" },
+  { path: "/mealPlanner", label: "Meal Planner", shortLabel: "Meals", icon: "i-lucide-utensils" },
+  { path: "/chores", label: "Chores", shortLabel: "Chores", icon: "i-lucide-star" },
+  { path: "/timer", label: "Timer", shortLabel: "Timer", icon: "i-lucide-timer" },
+  { path: "/draw", label: "Draw", shortLabel: "Draw", icon: "i-lucide-brush" },
 ];
 
 export const NAVIGATION_ITEMS: NavigationItem[] = [
   ...MAIN_VIEW_OPTIONS,
-  { path: "/settings", label: "Settings", icon: "i-lucide-settings" },
+  { path: "/settings", label: "Settings", shortLabel: "Settings", icon: "i-lucide-settings" },
+];
+
+export const COLOR_MODE_OPTIONS: { value: ColorModePreference; label: string; icon: string }[] = [
+  { value: "light", label: "Light", icon: "i-lucide-sun" },
+  { value: "dark", label: "Dark", icon: "i-lucide-moon" },
+  { value: "auto", label: "Automatic", icon: "i-lucide-sunset" },
+  { value: "system", label: "Match device", icon: "i-lucide-monitor-smartphone" },
 ];
 
 export const NAVIGATION_LAYOUT_OPTIONS: { value: NavigationLayout; label: string }[] = [
@@ -167,11 +185,21 @@ export const CALENDAR_MEALS_OPTIONS: { value: CalendarMealsDisplay; label: strin
   { value: "icon", label: "Day header icon" },
 ];
 
+export const DEFAULT_IDLE_MINUTES = 2;
+
+export const IDLE_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: "After 1 minute" },
+  { value: 2, label: "After 2 minutes" },
+  { value: 5, label: "After 5 minutes" },
+  { value: 10, label: "After 10 minutes" },
+  { value: 0, label: "Never" },
+];
+
 export const defaultClientPreferences: ClientPreferences = {
   colorMode: "system",
-  notifications: false,
+  idleMinutes: DEFAULT_IDLE_MINUTES,
   font: "system",
-  defaultView: "/calendar",
+  defaultView: "/home",
   showWeekNumbers: false,
   navigationLayout: "auto",
   calendarMeals: "off",
@@ -302,7 +330,5 @@ export function getPriorityColor(priority: Priority): string {
 }
 
 export function getFontStack(font: FontPreference | undefined): string {
-  if (!font || font === "system")
-    return SYSTEM_FONT_STACK;
-  return FONT_STACKS[font] ?? SYSTEM_FONT_STACK;
+  return FONT_STACKS[font ?? "system"] ?? DEFAULT_FONT_STACK;
 }
