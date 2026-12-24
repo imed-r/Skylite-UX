@@ -22,7 +22,7 @@ describe("getDueRangeCutoff", () => {
 
   it("returns end of week in UTC", () => {
     expect(getDueRangeCutoff("week", now, "UTC")).toEqual(
-      new Date("2026-08-22T23:59:59.999Z"),
+      new Date("2026-08-23T23:59:59.999Z"),
     );
   });
 
@@ -41,7 +41,7 @@ describe("getDueRangeCutoff", () => {
 
   it("computes the week cutoff using the configured zone's wall-clock time", () => {
     expect(getDueRangeCutoff("week", now, FIXED_OFFSET_TZID)).toEqual(
-      new Date("2026-08-22T18:29:59.999Z"),
+      new Date("2026-08-23T18:29:59.999Z"),
     );
   });
 

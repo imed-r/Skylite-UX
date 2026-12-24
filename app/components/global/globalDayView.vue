@@ -120,7 +120,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
                     isSameAppMonth(day, currentDate)
                     && !isToday(day)
                     && !isSelectedDate(day),
-                  'bg-primary text-white font-semibold': isSelectedDate(day),
+                  'bg-primary text-inverted font-semibold': isSelectedDate(day),
                   'bg-info/10 text-info font-medium':
                     isToday(day) && !isSelectedDate(day),
                 }"
@@ -140,7 +140,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
                   isSameAppMonth(day, currentDate)
                   && !isToday(day)
                   && !isSelectedDate(day),
-                'bg-primary text-white font-semibold': isSelectedDate(day),
+                'bg-primary text-inverted font-semibold': isSelectedDate(day),
                 'bg-info/10 text-info font-medium':
                   isToday(day) && !isSelectedDate(day),
               }"
@@ -176,7 +176,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
             <div
               class="inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold"
               :class="{
-                'bg-primary text-white': isToday(currentDate),
+                'bg-primary text-inverted': isToday(currentDate),
                 'bg-muted text-muted': !isToday(currentDate),
               }"
             >

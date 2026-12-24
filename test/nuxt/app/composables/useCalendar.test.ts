@@ -169,13 +169,13 @@ describe("useCalendar", () => {
         )).toBe(false);
       });
 
-      it("builds a 5-week grid for November 2026", () => {
+      it("builds a 5-week grid for October 2026", () => {
         const weeks = useCalendar().getLocalMonthWeeks(
-          fromAppCalendarDate(new CalendarDate(2026, 11, 15)),
+          fromAppCalendarDate(new CalendarDate(2026, 10, 15)),
         );
         expect(weeks).toHaveLength(5);
         expect(weeks.every(week => week.length === 7)).toBe(true);
-        expect(toAppCalendarDate(weeks[4]![6]!).day).toBe(5);
+        expect(toAppCalendarDate(weeks[4]![6]!).day).toBe(1);
       });
 
       it("keeps a 6-week grid for August 2026", () => {
@@ -183,8 +183,8 @@ describe("useCalendar", () => {
           fromAppCalendarDate(new CalendarDate(2026, 8, 15)),
         );
         expect(weeks).toHaveLength(6);
-        expect(toAppCalendarDate(weeks[0]![0]!).day).toBe(26);
-        expect(toAppCalendarDate(weeks[5]![6]!).day).toBe(5);
+        expect(toAppCalendarDate(weeks[0]![0]!).day).toBe(27);
+        expect(toAppCalendarDate(weeks[5]![6]!).day).toBe(6);
       });
     });
 

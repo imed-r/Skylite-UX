@@ -13,15 +13,12 @@ import {
   formatAppDayNumeric,
 } from "~/lib/appTimezone";
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   weeks: Date[][];
   events: CalendarEvent[];
   isCurrentMonth: boolean;
   eventHeight?: number;
-  emptyLabel?: string;
-}>(), {
-  emptyLabel: "No events",
-});
+}>();
 
 const emit = defineEmits<{
   (e: "eventCreate", date: Date): void;
@@ -46,8 +43,6 @@ const { isPhone, isLargeScreen } = useAppLayout();
 const MIN_VISIBLE_SLOTS = 3;
 const CELL_CHROME_HEIGHT = 44;
 const COMPACT_EVENT_HEIGHT = 20;
-const EMPTY_STATE_HEIGHT = 56;
-const COMPACT_EMPTY_STATE_HEIGHT = 32;
 const EVENT_GAP = 4;
 
 const sampleList = ref<HTMLElement | null>(null);
@@ -63,8 +58,8 @@ const { height: weekdayHeaderHeight } = useElementSize(weekdayHeader, undefined,
 
 const weekdayLabels = computed(() =>
   isPhone.value
-    ? ["S", "M", "T", "W", "T", "F", "S"]
-    : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    ? ["M", "T", "W", "T", "F", "S", "S"]
+    : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
 );
 
 const normalEventHeight = computed(() =>
@@ -78,15 +73,6 @@ const isCompact = computed(
       && listHeight.value
       < (normalEventHeight.value + EVENT_GAP) * MIN_VISIBLE_SLOTS - EVENT_GAP),
 );
-
-const emptyStateSize = computed(() => {
-  const isMeasured = listHeight.value > 0;
-  if (isMeasured && listHeight.value < COMPACT_EMPTY_STATE_HEIGHT)
-    return "icon";
-  if (isPhone.value || (isMeasured && listHeight.value < EMPTY_STATE_HEIGHT))
-    return "compact";
-  return "full";
-});
 
 const itemHeight = computed(() =>
   isCompact.value ? COMPACT_EVENT_HEIGHT : normalEventHeight.value,
@@ -148,6 +134,12 @@ watch(
   },
 );
 
+const today = computed(() => formatAppDateKey(getStableDate()));
+
+function isPastDay(day: Date) {
+  return formatAppDateKey(day) < today.value;
+}
+
 function getDayEvents(day: Date): CalendarEvent[] {
   return eventsByDay.value.get(formatAppDateKey(day)) ?? [];
 }
@@ -197,7 +189,8 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
           :data-date="formatAppDateKey(day)"
           class="group flex min-h-0 flex-col border border-default last:border-r-0"
           :class="{
-            'bg-muted/25 text-muted': !isCurrentMonth,
+            'bg-muted/25 text-muted': !isCurrentMonth && !isPastDay(day),
+            'bg-accented/60': isPastDay(day),
             'bg-info/10': isToday(day),
           }"
         >
@@ -208,7 +201,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
             <div
               class="inline-flex h-6 w-6 items-center justify-center rounded-full text-sm"
               :class="{
-                'bg-primary text-white': isToday(day),
+                'bg-primary text-inverted': isToday(day),
                 'text-muted': !isToday(day),
               }"
             >
@@ -219,6 +212,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
           <div
             :ref="(el) => setSampleList(el, weekIndex === 0 && dayIndex === 0)"
             class="flex-1 min-h-0 overflow-hidden px-0.5 sm:px-2 py-1 relative z-10 flex flex-col"
+            :class="{ 'opacity-55 grayscale-50': isPastDay(day) }"
             :style="{ gap: `${EVENT_GAP}px` }"
           >
             <div
@@ -258,26 +252,6 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
                 <slot name="event" v-bind="slotProps" />
               </template>
             </CalendarMoreEventsPopover>
-            <div
-              v-show="getDayEvents(day).length === 0"
-              class="flex flex-col items-center justify-center text-center text-muted flex-1 min-h-0"
-              :class="emptyStateSize === 'full' ? 'gap-1' : 'gap-0.5'"
-            >
-              <UIcon
-                name="i-lucide-calendar-off"
-                class="shrink-0"
-                :class="emptyStateSize === 'full' ? 'w-6 h-6' : 'w-4 h-4'"
-              />
-              <span v-if="emptyStateSize === 'full'" class="text-md">
-                {{ isToday(day) ? `${emptyLabel} today` : emptyLabel }}
-              </span>
-              <span
-                v-else-if="emptyStateSize === 'compact'"
-                class="text-[10px] leading-tight"
-              >
-                {{ emptyLabel }}
-              </span>
-            </div>
           </div>
         </div>
       </div>

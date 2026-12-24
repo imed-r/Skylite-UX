@@ -350,7 +350,7 @@ function confirmDeleteAndStop() {
         :class="dialogBarClass"
       >
         <h3 class="text-base font-semibold leading-6">
-          {{ todo?.id ? "Edit Todo" : "Add Todo" }}
+          {{ todo?.id ? "Edit Task" : "Add Task" }}
         </h3>
         <UButton
           color="neutral"
@@ -378,7 +378,7 @@ function confirmDeleteAndStop() {
             <label class="block text-sm font-medium text-highlighted">Title</label>
             <UInput
               v-model="todoTitle"
-              placeholder="Todo title"
+              placeholder="Task title"
               class="w-full"
               :ui="{ base: 'w-full' }"
             />
@@ -388,7 +388,7 @@ function confirmDeleteAndStop() {
             <label class="block text-sm font-medium text-highlighted">Description</label>
             <UTextarea
               v-model="todoDescription"
-              placeholder="Todo description (optional)"
+              placeholder="Task description (optional)"
               :rows="3"
               class="w-full"
               :ui="{ base: 'w-full' }"
@@ -481,7 +481,7 @@ function confirmDeleteAndStop() {
             Cancel
           </UButton>
           <UButton color="primary" @click="handleSave">
-            {{ todo?.id ? "Update Todo" : "Add Todo" }}
+            {{ todo?.id ? "Update Task" : "Add Task" }}
           </UButton>
         </div>
       </div>

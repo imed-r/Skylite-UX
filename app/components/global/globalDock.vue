@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
 
-import { isActivePath, NAVIGATION_ITEMS } from "~/types/ui";
+import GlobalNavItems from "~/components/global/globalNavItems.vue";
 
 const route = useRoute();
 const { isDockAutoHide, isDockHidden } = useAppLayout();
@@ -48,20 +48,11 @@ watch(
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 h-[calc(var(--dock-height)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-default border-t border-default flex items-center justify-evenly px-4 z-50 transition-transform duration-300"
+    class="dock fixed inset-x-0 bottom-0 h-[calc(var(--dock-height)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-default border-t border-default flex items-stretch justify-center px-1 sm:px-2 z-50 transition-transform duration-300"
     :class="isDockHidden ? 'translate-y-full' : 'translate-y-0'"
     aria-label="Main navigation"
   >
-    <UButton
-      v-for="item in NAVIGATION_ITEMS"
-      :key="item.path"
-      :class="isActivePath(route.path, item.path) ? 'text-primary' : 'text-default'"
-      :to="item.path"
-      variant="ghost"
-      :icon="item.icon"
-      size="xl"
-      :aria-label="item.label"
-    />
+    <GlobalNavItems />
   </nav>
   <button
     v-if="isDockHidden"
@@ -71,3 +62,15 @@ watch(
     @click="isDockHidden = false"
   />
 </template>
+
+<style scoped>
+.dock {
+  --nav-size: var(--dock-height);
+}
+
+.dock > :deep(.nav-item) {
+  flex: 1;
+  max-width: calc(var(--dock-height) * 1.4);
+  margin: 4px 1px;
+}
+</style>

@@ -5,6 +5,7 @@ import { createReusableTemplate } from "@vueuse/core";
 import type { CalendarEvent, CalendarEventSlotProps } from "~/types/calendar";
 import type { MealPlanEntry, MealPlanInput, MealRecipe } from "~/types/integrations";
 
+import DinnerWeek from "~/components/meal/dinnerWeek.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
 import { useCalendar } from "~/composables/useCalendar";
 import { mealEntryToCalendarEvent, useMealPlans } from "~/composables/useMealPlans";
@@ -190,7 +191,8 @@ async function handleDelete(entry: MealPlanEntry) {
 </script>
 
 <template>
-  <div>
+  <DinnerWeek v-if="!hasMealIntegrations" :initial-date="linkedDate" />
+  <div v-else>
     <DefineMealItem v-slot="{ event, view: itemView, compact, onClick }">
       <MealPlanItem
         v-if="getEntry(event)"
@@ -211,8 +213,8 @@ async function handleDelete(entry: MealPlanEntry) {
         :class="pageHeaderClass"
       >
         <GlobalDateHeader
-          :show-navigation="hasMealIntegrations"
-          :show-view-selector="hasMealIntegrations"
+          :show-navigation="true"
+          :show-view-selector="true"
           :current-date="currentDate"
           :view="view"
           @previous="handlePrevious"
@@ -223,22 +225,7 @@ async function handleDelete(entry: MealPlanEntry) {
         />
       </div>
 
-      <div
-        v-if="!hasMealIntegrations"
-        class="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center"
-      >
-        <UIcon name="i-lucide-utensils" class="size-12 text-muted" />
-        <h1 class="text-2xl font-bold text-highlighted">
-          Meal Planner
-        </h1>
-        <p class="max-w-md text-muted">
-          Add a meal integration in <NuxtLink to="/settings" class="text-primary">
-            Settings
-          </NuxtLink> to see and plan your meals here.
-        </p>
-      </div>
-
-      <div v-else class="flex flex-1 flex-col min-h-0 overflow-y-auto">
+      <div class="flex flex-1 flex-col min-h-0 overflow-y-auto">
         <div
           v-if="rangeLoadError"
           class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-error/10 px-3 py-2 text-sm text-error"
@@ -259,7 +246,6 @@ async function handleDelete(entry: MealPlanEntry) {
           :weeks="monthWeeks"
           :events="visibleEvents"
           :is-current-month="isCurrentMonth"
-          :empty-label="emptyLabel"
           @event-click="openEntry"
         >
           <template #event="slotProps">
@@ -271,7 +257,6 @@ async function handleDelete(entry: MealPlanEntry) {
           :start-date="currentDate"
           :events="visibleEvents"
           :empty-label="emptyLabel"
-          item-noun="meal"
           @event-click="openEntry"
         >
           <template #event="slotProps">

@@ -152,7 +152,7 @@ function hasIntegrationProperties(
         class="flex-1 min-h-0"
         :class="[
           isPortrait
-            ? 'overflow-y-auto grid grid-cols-[repeat(auto-fill,minmax(min(20rem,100%),1fr))] gap-4 sm:gap-6'
+            ? 'overflow-y-auto grid grid-cols-[repeat(auto-fit,minmax(min(20rem,100%),1fr))] gap-4 sm:gap-6'
             : 'overflow-x-auto flex gap-6',
           {
             'auto-rows-[minmax(24rem,1fr)]': isPortrait && !isSingleColumn,

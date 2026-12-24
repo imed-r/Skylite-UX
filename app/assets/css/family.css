@@ -1,0 +1,104 @@
+/*
+ * Shared look of the chores, timer and drawing pages. --s is one design pixel:
+ * 1px on phones, growing so buttons stay easy to hit on a wall display.
+ */
+.fam-page {
+  --s: clamp(1px, min(100vw / 720, 100dvh / 900), 1.6px);
+  min-height: calc(100dvh - var(--app-nav-offset, 0px));
+  padding: calc(16 * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--s));
+  color: var(--t-ink);
+  font-size: calc(16 * var(--s));
+  line-height: 1.3;
+}
+
+.fam-box {
+  --section: var(--t-chores);
+  padding: calc(18 * var(--s));
+  border-radius: calc(18 * var(--s));
+  background: color-mix(in oklab, var(--section) 14%, var(--t-card));
+  box-shadow: 0 calc(2 * var(--s)) calc(10 * var(--s)) rgb(0 0 0 / 0.16);
+}
+
+.fam-title {
+  font-family: var(--app-font-display);
+  font-size: calc(30 * var(--s));
+  line-height: 1.1;
+}
+
+.fam-label {
+  margin-bottom: calc(10 * var(--s));
+  font-size: calc(18 * var(--s));
+  font-weight: 600;
+}
+
+.fam-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(10 * var(--s));
+}
+
+.fam-page button {
+  cursor: pointer;
+}
+
+.fam-page button:focus-visible {
+  outline: calc(3 * var(--s)) solid var(--t-ink);
+  outline-offset: 2px;
+}
+
+.fam-button {
+  min-height: calc(48 * var(--s));
+  padding: 0 calc(20 * var(--s));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--s));
+  border-radius: calc(14 * var(--s));
+  background: var(--t-card);
+  font-size: calc(17 * var(--s));
+  font-weight: 600;
+}
+
+.fam-button.is-primary,
+.fam-button[aria-pressed="true"] {
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+
+.fam-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.fam-person {
+  min-height: calc(60 * var(--s));
+  padding: calc(6 * var(--s)) calc(18 * var(--s)) calc(6 * var(--s)) calc(6 * var(--s));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--s));
+  border: calc(3 * var(--s)) solid transparent;
+  border-radius: calc(34 * var(--s));
+  background: var(--t-card);
+  font-size: calc(18 * var(--s));
+  font-weight: 600;
+}
+
+.fam-person[aria-pressed="true"] {
+  border-color: var(--t-ink);
+  background: var(--t-card);
+}
+
+.fam-avatar {
+  flex: none;
+  width: calc(46 * var(--s));
+  height: calc(46 * var(--s));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: calc(22 * var(--s));
+  font-weight: 700;
+}

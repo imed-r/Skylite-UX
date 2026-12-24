@@ -2,6 +2,7 @@ import { consola } from "consola";
 
 import type { ClientPreferences } from "~/types/ui";
 
+import { AFTER_DARK_STORAGE_KEY } from "~/composables/useAfterDark";
 import { getFontStack } from "~/types/ui";
 
 const STORAGE_KEY = "skylite-client-preferences";
@@ -11,7 +12,10 @@ export default defineNuxtPlugin(() => {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const prefs = JSON.parse(raw) as ClientPreferences;
-      const mode = prefs?.colorMode ?? "system";
+      const saved = prefs?.colorMode ?? "system";
+      const afterDark = useAfterDark();
+      afterDark.value = localStorage.getItem(AFTER_DARK_STORAGE_KEY) === "true";
+      const mode = saved === "auto" ? (afterDark.value ? "dark" : "light") : saved;
       if (mode === "light" || mode === "dark") {
         const colorMode = useColorMode();
         colorMode.preference = mode;

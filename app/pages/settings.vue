@@ -3,6 +3,7 @@ import type { Component } from "vue";
 
 import { consola } from "consola";
 
+import type { KeyboardMode } from "~/lib/keyboard";
 import type {
   CreateIntegrationInput,
   CreateUserInput,
@@ -12,18 +13,20 @@ import type {
 import type { IntegrationSetupDialog } from "~/types/integrations";
 import type {
   CalendarMealsDisplay,
+  ColorModePreference,
   ConnectionTestResult,
   FontPreference,
   NavigationLayout,
 } from "~/types/ui";
 
+import ThemeGrid from "~/components/family/themeGrid.vue";
 import SettingsIntegrationDialog from "~/components/settings/settingsIntegrationDialog.vue";
+import SettingsTodoistCard from "~/components/settings/settingsTodoistCard.vue";
 import SettingsUserDialog from "~/components/settings/settingsUserDialog.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
 import { useAppLayout, useClientPreferences } from "~/composables/useClientPreferences";
 import { integrationServices } from "~/plugins/03.appInit";
 import { getErrorMessage } from "~/types/errors";
-import { getSlogan } from "~/types/global";
 import {
   clearPendingOAuthIntegrationId,
   createIntegrationService,
@@ -38,8 +41,12 @@ import {
 } from "~/types/integrations";
 import {
   CALENDAR_MEALS_OPTIONS,
+  COLOR_MODE_OPTIONS,
+  DEFAULT_IDLE_MINUTES,
   FONT_OPTIONS,
   getFontStack,
+  IDLE_OPTIONS,
+  KEYBOARD_OPTIONS,
   MAIN_VIEW_OPTIONS,
   NAVIGATION_LAYOUT_OPTIONS,
 } from "~/types/ui";
@@ -53,7 +60,6 @@ const {
   updateIntegration,
   deleteIntegration,
   getIntegrationLabel,
-  getIntegrationsByType,
 } = useIntegrations();
 const {
   checkIntegrationCache,
@@ -66,7 +72,6 @@ const { isWideLandscape, pageHeaderClass } = useAppLayout();
 const { getTextColor } = useCalendar();
 const { showError } = useAlertToast();
 const { isLoading } = useGlobalLoading();
-const colorMode = useColorMode();
 const route = useRoute();
 
 const setupDialogComponents: Record<IntegrationSetupDialog, Component> = {
@@ -78,8 +83,6 @@ const setupDialogComponents: Record<IntegrationSetupDialog, Component> = {
   ),
 };
 
-const logoLoaded = ref(true);
-const isClient = ref(false);
 const selectedUser = ref<User | null>(null);
 const isUserDialogOpen = ref(false);
 const selectedIntegration = ref<Integration | null>(null);
@@ -89,21 +92,25 @@ const setupDialogComponent = shallowRef<Component | null>(null);
 const isSetupDialogOpen = ref(false);
 const connectionTestResult = ref<ConnectionTestResult>(null);
 
-const effectiveDark = computed(() => {
-  if (!isClient.value)
-    return false;
-  return colorMode.value === "dark";
-});
-const isDark = computed({
-  get: () => effectiveDark.value,
-  set(value: boolean) {
-    updatePreferences({ colorMode: value ? "dark" : "light" });
+const selectedColorMode = computed({
+  get: () => preferences.value?.colorMode ?? "system",
+  set(value: ColorModePreference) {
+    updatePreferences({ colorMode: value });
   },
 });
-const notificationsEnabled = computed({
-  get: () => preferences.value?.notifications ?? false,
-  set(value: boolean) {
-    updatePreferences({ notifications: value });
+const colorModeOption = computed(() =>
+  COLOR_MODE_OPTIONS.find(option => option.value === selectedColorMode.value),
+);
+const selectedKeyboard = computed({
+  get: () => preferences.value?.keyboard ?? "auto",
+  set(value: KeyboardMode) {
+    updatePreferences({ keyboard: value });
+  },
+});
+const selectedIdleMinutes = computed({
+  get: () => preferences.value?.idleMinutes ?? DEFAULT_IDLE_MINUTES,
+  set(value: number) {
+    updatePreferences({ idleMinutes: value });
   },
 });
 const selectedFont = computed({
@@ -113,7 +120,7 @@ const selectedFont = computed({
   },
 });
 const selectedDefaultView = computed({
-  get: () => preferences.value?.defaultView ?? "/calendar",
+  get: () => preferences.value?.defaultView ?? "/home",
   set(value: string) {
     updatePreferences({ defaultView: value });
   },
@@ -136,15 +143,10 @@ const selectedCalendarMeals = computed({
     updatePreferences({ calendarMeals: value });
   },
 });
-const hasMealIntegration = computed(() => getIntegrationsByType("meal").length > 0);
 const integrationList = computed(() => integrations.value as Integration[]);
 const integrationIcons = computed(() => new Map(
   integrationList.value.map(integration => [integration.id, getIntegrationIcon(integration) || "i-lucide-plug"]),
 ));
-
-onMounted(() => {
-  isClient.value = true;
-});
 
 onMounted(async () => {
   const oauthError = route.query.error;
@@ -723,6 +725,19 @@ function getServiceLabel(integration: Integration): string {
       >
         <div
           class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
+          :class="{ 'col-span-2': isWideLandscape }"
+        >
+          <h2 class="text-lg font-semibold text-highlighted">
+            Theme
+          </h2>
+          <p class="mb-4 text-sm text-muted">
+            Changes every screen in the house
+          </p>
+          <ThemeGrid />
+        </div>
+
+        <div
+          class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
         >
           <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <div>
@@ -927,6 +942,8 @@ function getServiceLabel(integration: Integration): string {
           </div>
         </div>
 
+        <SettingsTodoistCard :class="{ 'col-span-2': isWideLandscape }" />
+
         <div
           class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
           :class="{ 'col-span-2': isWideLandscape }"
@@ -941,34 +958,53 @@ function getServiceLabel(integration: Integration): string {
                   Dark Mode
                 </p>
                 <p class="text-sm text-muted">
-                  Toggle between light and dark themes
+                  Automatic turns dark at sunset and light at sunrise
                 </p>
               </div>
-              <USwitch
-                v-model="isDark"
-                color="primary"
-                checked-icon="i-lucide-moon"
-                unchecked-icon="i-lucide-sun"
-                size="xl"
-                aria-label="Toggle dark mode"
+              <USelect
+                v-model="selectedColorMode"
+                :items="COLOR_MODE_OPTIONS"
+                value-key="value"
+                label-key="label"
+                :icon="colorModeOption?.icon"
+                :ui="{ content: 'min-w-fit' }"
+                aria-label="Select light or dark mode"
               />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div class="min-w-0">
                 <p class="font-medium text-highlighted">
-                  Notifications
+                  On-screen keyboard
                 </p>
                 <p class="text-sm text-muted">
-                  Enable notifications (Coming Soon™)
+                  Automatic shows it on the wall display, not on phones and tablets
                 </p>
               </div>
-              <USwitch
-                v-model="notificationsEnabled"
-                color="primary"
-                checked-icon="i-lucide-alarm-clock-check"
-                unchecked-icon="i-lucide-alarm-clock-off"
-                size="xl"
-                aria-label="Toggle notifications"
+              <USelect
+                v-model="selectedKeyboard"
+                :items="KEYBOARD_OPTIONS"
+                value-key="value"
+                label-key="label"
+                :ui="{ content: 'min-w-fit' }"
+                aria-label="Select when to show the on-screen keyboard"
+              />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div class="min-w-0">
+                <p class="font-medium text-highlighted">
+                  Return to home
+                </p>
+                <p class="text-sm text-muted">
+                  Go back to the home page when nobody is using this screen
+                </p>
+              </div>
+              <USelect
+                v-model="selectedIdleMinutes"
+                :items="IDLE_OPTIONS"
+                value-key="value"
+                label-key="label"
+                :ui="{ content: 'min-w-fit' }"
+                aria-label="Select when to return to the home page"
               />
             </div>
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -1026,7 +1062,7 @@ function getServiceLabel(integration: Integration): string {
                   Show meals on calendar
                 </p>
                 <p class="text-sm text-muted">
-                  {{ hasMealIntegration ? "Show planned meals on the calendar page" : "Add a meal planning integration to use this" }}
+                  Show planned dinners on the calendar page
                 </p>
               </div>
               <USelect
@@ -1034,7 +1070,6 @@ function getServiceLabel(integration: Integration): string {
                 :items="CALENDAR_MEALS_OPTIONS"
                 value-key="value"
                 label-key="label"
-                :disabled="!hasMealIntegration"
                 :ui="{ content: 'min-w-fit' }"
                 aria-label="Select how meals are shown on the calendar"
               />
@@ -1079,58 +1114,6 @@ function getServiceLabel(integration: Integration): string {
                 aria-label="Select navigation layout"
               />
             </div>
-          </div>
-        </div>
-
-        <div
-          class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
-          :class="{ 'col-span-2': isWideLandscape }"
-        >
-          <h2 class="text-lg font-semibold text-highlighted mb-4">
-            About
-          </h2>
-          <div
-            class="flex items-center gap-4 mb-6 p-4 bg-muted/30 rounded-lg border border-muted"
-          >
-            <div
-              class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center"
-            >
-              <img
-                v-if="logoLoaded"
-                src="/skylite.svg"
-                alt="SkyLite UX Logo"
-                class="w-8 h-8"
-                style="object-fit: contain"
-                @error="logoLoaded = false"
-              >
-              <UIcon
-                v-else
-                name="i-lucide-sun"
-                class="w-6 h-6 text-primary"
-              />
-            </div>
-            <div class="flex-1">
-              <div class="flex items-center justify-between mb-1">
-                <h3 class="text-lg font-semibold text-highlighted">
-                  SkyLite UX
-                </h3>
-                <span
-                  class="text-xs font-mono text-primary bg-primary/10 border border-primary/20 px-2 py-1 rounded-md"
-                >
-                  v{{ $config.public.skyliteVersion }}
-                </span>
-              </div>
-              <p class="text-sm text-muted">
-                {{ getSlogan() }}
-              </p>
-            </div>
-          </div>
-          <div class="mt-6 pt-4 border-t border-muted">
-            <p class="text-xs text-muted text-center">
-              Built with ❤️ by the community using Nuxt
-              {{ $config.public.nuxtVersion.replace("^", "") }} & Nuxt UI
-              {{ $config.public.nuxtUiVersion.replace("^", "") }}
-            </p>
           </div>
         </div>
       </div>

@@ -27,6 +27,9 @@ model User {
   todoColumn        TodoColumn?
   calendarEvents    CalendarEventUser[]
   shiftAssignments  ShiftAssignment[]
+  chores            Chore[]
+  choreCompletions  ChoreCompletion[]
+  timer             Timer?
 
   @@map("users")
 }
@@ -195,4 +198,108 @@ enum Priority {
   MEDIUM
   HIGH
   URGENT
+}
+
+model HomeDinner {
+  date      String   @id
+  title     String
+  source    String?
+  minutes   Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("home_dinners")
+}
+
+model HomeSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("home_settings")
+}
+
+/// A picture chore on someone's daily list. Kept apart from Todo so a Reminders sync cannot remove it.
+model Chore {
+  id        String   @id @default(cuid())
+  userId    String
+  chore     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chore])
+  @@map("chores")
+}
+
+model ChoreCompletion {
+  id        String   @id @default(cuid())
+  userId    String
+  chore     String
+  date      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chore, date])
+  @@index([date])
+  @@map("chore_completions")
+}
+
+/// One countdown per person. endsAt is set while running, remainingMs while paused.
+model Timer {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  chore       String?
+  durationMs  Int
+  endsAt      DateTime?
+  remainingMs Int?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("timers")
+}
+
+model Drawing {
+  id        String   @id @default(cuid())
+  width     Int
+  height    Int
+  strokes   Json
+  thumbnail String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("drawings")
+}
+
+/// The one Todoist account that Tasks and Shopping sync with.
+model TodoistConnection {
+  id                String    @id @default(cuid())
+  token             String
+  tasksProjectId    String
+  shoppingProjectId String
+  syncToken         String?
+  lastSyncedAt      DateTime?
+  error             String?
+  createdAt         DateTime  @default(now())
+
+  @@map("todoist_connection")
+}
+
+/// Pairs a Todoist task or section with a local row and remembers what both sides last agreed on,
+/// so a change on either side can be told apart from an old value.
+model TodoistLink {
+  id        String    @id
+  kind      String
+  localId   String    @unique
+  title     String
+  notes     String    @default("")
+  done      Boolean   @default(false)
+  dueAt     DateTime?
+  revision  Int       @default(0)
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("todoist_links")
 }

@@ -83,7 +83,7 @@ function isTodoItem(
       </div>
       <div class="flex items-center gap-2 mt-1">
         <span
-          v-if="isTodoItem(item) && item.priority"
+          v-if="isTodoItem(item) && item.priority && item.priority !== 'MEDIUM'"
           class="text-xs px-2 py-0.5 rounded-full"
           :class="getPriorityColor(item.priority)"
         >

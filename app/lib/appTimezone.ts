@@ -118,8 +118,9 @@ export function isSameAppMonth(
   return left.year === right.year && left.month === right.month;
 }
 
+/** Weeks run from Monday to Sunday. */
 export function startOfAppWeek(date: CalendarDate) {
-  return intlStartOfWeek(date, WEEK_LOCALE);
+  return intlStartOfWeek(date, WEEK_LOCALE, "mon");
 }
 
 export function addAppDays(date: CalendarDate, n: number) {

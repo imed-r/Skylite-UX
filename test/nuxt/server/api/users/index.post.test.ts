@@ -61,11 +61,7 @@ describe("pOST /api/users", () => {
         avatar?: string;
         color?: string;
       };
-      const maxOrder = 5;
-      const expectedOrder = maxOrder + 1;
       const persistedColor = expectedColor ?? (request.color || null);
-
-      prisma.todoColumn.aggregate.mockResolvedValue({ _max: { order: maxOrder } } as Awaited<ReturnType<typeof prisma.todoColumn.aggregate>>);
 
       const mockUser = {
         id: "user-123",
@@ -78,30 +74,7 @@ describe("pOST /api/users", () => {
         updatedAt: new Date(),
       };
 
-      const mockTodoColumn = {
-        id: "column-123",
-        name: request.name,
-        userId: mockUser.id,
-        isDefault: true,
-        order: expectedOrder,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      const userCreate = vi.fn().mockResolvedValue(mockUser);
-
-      prisma.$transaction.mockImplementation(async (callback) => {
-        const tx = {
-          user: {
-            create: userCreate,
-          },
-          todoColumn: {
-            create: vi.fn().mockResolvedValue(mockTodoColumn),
-          },
-        };
-        const result = await callback(tx as unknown as Parameters<Parameters<typeof prisma.$transaction>[0]>[0]);
-        return result;
-      });
+      prisma.user.create.mockResolvedValue(mockUser);
 
       const event = createMockH3Event({
         body: request,
@@ -109,13 +82,7 @@ describe("pOST /api/users", () => {
 
       const response = await handler(event);
 
-      expect(prisma.todoColumn.aggregate).toHaveBeenCalledWith({
-        _max: {
-          order: true,
-        },
-      });
-
-      expect(userCreate).toHaveBeenCalledWith({
+      expect(prisma.user.create).toHaveBeenCalledWith({
         data: {
           name: request.name,
           email: request.email?.trim() || null,
@@ -130,8 +97,7 @@ describe("pOST /api/users", () => {
 
   describe("error handling", () => {
     it("handles database errors", async () => {
-      prisma.todoColumn.aggregate.mockResolvedValue({ _max: { order: 0 } } as Awaited<ReturnType<typeof prisma.todoColumn.aggregate>>);
-      prisma.$transaction.mockRejectedValue(new Error("Database error"));
+      prisma.user.create.mockRejectedValue(new Error("Database error"));
 
       const event = createMockH3Event({
         body: createBaseRequestBody(),

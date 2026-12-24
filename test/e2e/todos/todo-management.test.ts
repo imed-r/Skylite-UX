@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 describe("Todo Management E2E", () => {
   it("should navigate to todo lists page", async () => {
     const html = await $fetch(url("/todolists"));
-    expect(html).toContain("Todo");
+    expect(html).toContain("Tasks");
   });
 
   it("should create a new todo item", async () => {
