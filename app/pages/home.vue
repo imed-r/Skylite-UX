@@ -191,7 +191,7 @@ useLiveRefresh([
   "calendar-events",
   "todos",
   "todo-columns",
-  "native-shopping-lists",
+  "shopping-items",
   "users",
   "home-dinners",
   "chores",

@@ -56,13 +56,9 @@ describe("todoist change planning", () => {
     expect(plan([], [link({ done: true })])).toHaveLength(1);
   });
 
-  it("creates a list before its items and links them", () => {
-    const [list, item] = plan([
-      row({ id: "i", kind: "item", title: "Milk", listId: "l" }),
-      row({ id: "l", kind: "list", title: "Costco" }),
-    ], []).flatMap(change => change.commands);
-    expect(list).toMatchObject({ type: "section_add", args: { name: "Costco", project_id: "P2" } });
-    expect(item).toMatchObject({ type: "item_add", args: { content: "Milk", section_id: list!.temp_id } });
+  it("puts tasks and shopping in their own projects", () => {
+    expect(commands([row(), row({ id: "i", kind: "item", title: "Milk" })], []).map(({ type, args }) =>
+      [type, args.content, args.project_id])).toEqual([["item_add", "Call plumber", "P1"], ["item_add", "Milk", "P2"]]);
   });
 
   it("does not upload things that were already finished", () => {

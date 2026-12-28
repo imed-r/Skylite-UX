@@ -1,160 +1,48 @@
-import type { ShoppingListItem, ShoppingList } from "~/types/database";
+import type { ShoppingItem } from "~/types/database";
 
 import { $fetch, url } from "@nuxt/test-utils/e2e";
 import { describe, it, expect } from "vitest";
 
-describe("Shopping List Management E2E", () => {
-  it("should navigate to shopping lists page", async () => {
-    const html = await $fetch(url("/shoppinglists"));
-    expect(html).toContain("Shopping");
+const getItems = () => $fetch<ShoppingItem[]>(url("/api/shopping"));
+async function add(...names: string[]) {
+  return await $fetch(url("/api/shopping"), { method: "POST", body: { names } }) as ShoppingItem[];
+}
+
+describe("Shopping List E2E", () => {
+  it("shows the page", async () => {
+    expect(await $fetch(url("/shoppinglists"))).toContain("Shopping");
   });
 
-  it("should create a shopping list", async () => {
-    const response = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "E2E Test Shopping List",
-      },
-    }) as ShoppingList;
-
-    expect(response).toHaveProperty("id");
-    expect(response.name).toBe("E2E Test Shopping List");
+  it("adds several items at once, in order", async () => {
+    const [milk, eggs] = await add("E2E Milk x2", "E2E Eggs");
+    expect(milk).toMatchObject({ name: "E2E Milk", quantity: 2, checked: false });
+    expect(eggs!.order).toBe(milk!.order + 1);
   });
 
-  it("should add items to a shopping list", async () => {
-    const listResponse = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "Test List for Items",
-      },
-    }) as ShoppingList;
-
-    const itemResponse = await $fetch(url(`/api/shopping-lists/${listResponse.id}/items`), {
-      method: "POST",
-      body: {
-        name: "Milk",
-        quantity: 1,
-        unit: "gallon",
-      },
-    }) as ShoppingListItem;
-
-    expect(itemResponse).toHaveProperty("id");
-    expect(itemResponse.name).toBe("Milk");
-    expect(itemResponse.quantity).toBe(1);
-    expect(itemResponse.unit).toBe("gallon");
-  });
-
-  it("should check and uncheck shopping list items", async () => {
-    const listResponse = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "Test List for Checking",
-      },
-    }) as ShoppingList;
-
-    const itemResponse = await $fetch(url(`/api/shopping-lists/${listResponse.id}/items`), {
-      method: "POST",
-      body: {
-        name: "Bread",
-        quantity: 1,
-      },
-    }) as ShoppingListItem;
-
-    const checkedResponse = await $fetch(url(`/api/shopping-list-items/${itemResponse.id}`), {
-      method: "PUT",
-      body: {
-        checked: true,
-      },
-    }) as ShoppingListItem | { success: boolean };
-
-    if ("checked" in checkedResponse) {
-      expect(checkedResponse.checked).toBe(true);
-    }
-
-    const uncheckedResponse = await $fetch(url(`/api/shopping-list-items/${itemResponse.id}`), {
-      method: "PUT",
-      body: {
-        checked: false,
-      },
-    }) as ShoppingListItem | { success: boolean };
-
-    if ("checked" in uncheckedResponse) {
-      expect(uncheckedResponse.checked).toBe(false);
-    }
-  });
-
-  it("should edit shopping list items", async () => {
-    const listResponse = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "Test List for Editing",
-      },
-    }) as ShoppingList;
-
-    const itemResponse = await $fetch(url(`/api/shopping-lists/${listResponse.id}/items`), {
-      method: "POST",
-      body: {
-        name: "Original Item",
-        quantity: 1,
-      },
-    }) as ShoppingListItem;
-
-    const updateResponse = await $fetch(url(`/api/shopping-list-items/${itemResponse.id}`), {
-      method: "PUT",
-      body: {
-        name: "Updated Item",
-        quantity: 2,
-        unit: "pounds",
-      },
-    }) as ShoppingListItem | { success: boolean };
-
-    if ("name" in updateResponse) {
-      expect(updateResponse.name).toBe("Updated Item");
-      expect(updateResponse.quantity).toBe(2);
-      expect(updateResponse.unit).toBe("pounds");
-    }
-  });
-
-  it("should delete shopping list items", async () => {
-    const listResponse = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "Test List for Deletion",
-      },
-    }) as ShoppingList;
-
-    const itemResponse = await $fetch(url(`/api/shopping-lists/${listResponse.id}/items`), {
-      method: "POST",
-      body: {
-        name: "Item to Delete",
-        quantity: 1,
-      },
-    }) as ShoppingListItem;
-
-    await $fetch(url(`/api/shopping-list-items/${itemResponse.id}`), {
-      method: "DELETE" as const,
+  it("ticks and changes an item without touching the rest", async () => {
+    const [item] = await add("E2E Bread");
+    await $fetch(url(`/api/shopping/${item!.id}`), { method: "PUT", body: { quantity: 3, notes: "Sliced" } });
+    await $fetch(url(`/api/shopping/${item!.id}`), { method: "PUT", body: { checked: true } });
+    expect((await getItems()).find(({ id }) => id === item!.id)).toMatchObject({
+      name: "E2E Bread",
+      quantity: 3,
+      notes: "Sliced",
+      checked: true,
     });
-
-    const lists = await $fetch(url("/api/shopping-lists")) as (ShoppingList & { items: ShoppingListItem[] })[];
-    const list = lists.find((l) => l.id === listResponse.id);
-    const deletedItem = list?.items.find((i) => i.id === itemResponse.id);
-    expect(deletedItem).toBeUndefined();
   });
 
-  it("should delete a shopping list", async () => {
-    const listResponse = await $fetch(url("/api/shopping-lists"), {
-      method: "POST",
-      body: {
-        name: "List to Delete",
-      },
-    }) as ShoppingList;
+  it("deletes one item and clears the ticked ones", async () => {
+    const [gone, ticked, kept] = await add("E2E Gone", "E2E Ticked", "E2E Kept");
+    await $fetch(url(`/api/shopping/${gone!.id}`), { method: "DELETE" as const });
+    await $fetch(url(`/api/shopping/${ticked!.id}`), { method: "PUT", body: { checked: true } });
+    await $fetch(url("/api/shopping/clear"), { method: "POST" });
+    const ids = (await getItems()).map(({ id }) => id);
+    expect(ids).toContain(kept!.id);
+    expect(ids).not.toContain(gone!.id);
+    expect(ids).not.toContain(ticked!.id);
+  });
 
-    await $fetch(url(`/api/shopping-lists/${listResponse.id}`), {
-      method: "DELETE" as const,
-    });
-
-    const lists = await $fetch(url("/api/shopping-lists")) as ShoppingList[];
-    const deletedList = lists.find((l) => l.id === listResponse.id);
-    expect(deletedList).toBeUndefined();
+  it("says so when an item is already gone", async () => {
+    await expect($fetch(url("/api/shopping/nope"), { method: "PUT", body: { checked: true } })).rejects.toThrow();
   });
 });

@@ -4,7 +4,7 @@ const prismaMock = vi.hoisted(() => ({
   calendarEvent: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   todoColumn: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   todo: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
-  shoppingList: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+  shoppingListItem: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   integration: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   user: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   $disconnect: vi.fn().mockResolvedValue(undefined),

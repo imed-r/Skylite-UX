@@ -4,7 +4,7 @@ import ical from "ical.js";
 import type { CalendarEvent } from "~/types/calendar";
 import type {
   Integration,
-  ShoppingListWithItemsAndCount,
+  ShoppingItem,
   TodoColumn,
   TodoWithUser,
   User,
@@ -152,8 +152,8 @@ export default defineNuxtPlugin(async () => {
       }),
 
       useAsyncData(
-        "native-shopping-lists",
-        () => $fetch<ShoppingListWithItemsAndCount[]>("/api/shopping-lists"),
+        "shopping-items",
+        () => $fetch<ShoppingItem[]>("/api/shopping"),
         {
           server: true,
           lazy: false,

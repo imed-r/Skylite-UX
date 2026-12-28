@@ -156,7 +156,7 @@ export const MAIN_VIEW_OPTIONS: NavigationItem[] = [
   { path: "/home", label: "Home", shortLabel: "Home", icon: "i-lucide-house" },
   { path: "/calendar", label: "Calendar", shortLabel: "Calendar", icon: "i-lucide-calendar-days" },
   { path: "/toDoLists", label: "Tasks", shortLabel: "Tasks", icon: "i-lucide-list-todo" },
-  { path: "/shoppingLists", label: "Shopping Lists", shortLabel: "Shopping", icon: "i-lucide-shopping-cart" },
+  { path: "/shoppingLists", label: "Shopping", shortLabel: "Shopping", icon: "i-lucide-shopping-cart" },
   { path: "/mealPlanner", label: "Meal Planner", shortLabel: "Meals", icon: "i-lucide-utensils" },
   { path: "/chores", label: "Chores", shortLabel: "Chores", icon: "i-lucide-star" },
   { path: "/timer", label: "Timer", shortLabel: "Timer", icon: "i-lucide-timer" },

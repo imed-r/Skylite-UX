@@ -68,29 +68,14 @@ model Todo {
   @@map("todos")
 }
 
-model ShoppingList {
-  id        String            @id @default(cuid())
-  name      String
-  order     Int               @default(0)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-
-  items ShoppingListItem[]
-
-  @@map("shopping_lists")
-}
-
+/// The family has one shopping list, so an item belongs to nothing else.
 model ShoppingListItem {
   id       String  @id @default(cuid())
   name     String
   quantity Int     @default(1)
-  unit     String?
   checked  Boolean @default(false)
   notes    String?
   order    Int     @default(0)
-
-  shoppingListId String
-  shoppingList   ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
 
   @@map("shopping_list_items")
 }
@@ -277,6 +262,10 @@ model Drawing {
 model TodoistConnection {
   id                String    @id @default(cuid())
   token             String
+  /// Set when connected by signing in; a pasted token has none and does not expire
+  refreshToken      String?
+  clientId          String?
+  expiresAt         DateTime?
   tasksProjectId    String
   shoppingProjectId String
   syncToken         String?
@@ -287,7 +276,7 @@ model TodoistConnection {
   @@map("todoist_connection")
 }
 
-/// Pairs a Todoist task or section with a local row and remembers what both sides last agreed on,
+/// Pairs a Todoist task with a local row and remembers what both sides last agreed on,
 /// so a change on either side can be told apart from an old value.
 model TodoistLink {
   id        String    @id

@@ -2,6 +2,8 @@ export type GoogleOAuthState = {
   integrationId: string;
   redirectUri: string;
   nonce: string;
+  /** The display's own address, for the relay page */
+  returnTo: string;
 };
 
 export const GOOGLE_OAUTH_CALLBACK_PATH = "/api/integrations/google_calendar/callback";

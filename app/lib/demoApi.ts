@@ -2,8 +2,6 @@ import type { DemoStore } from "~/lib/demo";
 import type { CalendarEvent, ICalEvent } from "~/types/calendar";
 import type {
   Integration,
-  ShoppingListItem,
-  ShoppingListWithOrder,
   TodoColumn,
   TodoWithUser,
   User,
@@ -228,20 +226,6 @@ function getTodo(state: DemoStore, todoId: string) {
   return state.todos.find(todo => todo.id === todoId) ?? null;
 }
 
-function getShoppingList(state: DemoStore, listId: string) {
-  return state.shoppingLists.find(list => list.id === listId) ?? null;
-}
-
-function getShoppingListItem(state: DemoStore, itemId: string) {
-  for (const list of state.shoppingLists) {
-    const item = list.items.find(entry => entry.id === itemId) as ShoppingListItem | undefined;
-    if (item) {
-      return { list, item };
-    }
-  }
-  return null;
-}
-
 function getShiftRotations(state: DemoStore, integrationId: string) {
   return ((state.shiftsRotations[integrationId] ?? []) as unknown as DemoShiftRotation[]);
 }
@@ -412,20 +396,6 @@ function syncState(state: DemoStore) {
       todoColumn: toTodoColumnSelect(column, state),
     };
   }) as TodoWithUser[];
-  state.shoppingLists = state.shoppingLists.map((list) => {
-    const items = [...list.items].sort((a, b) => {
-      const orderDiff = compareOrder(a, b);
-      if (orderDiff !== 0) {
-        return orderDiff;
-      }
-      return Number(Boolean(a.checked)) - Number(Boolean(b.checked));
-    });
-    return {
-      ...list,
-      items,
-      _count: { items: items.length },
-    };
-  }) as ShoppingListWithOrder[];
   state.calendarEvents = state.calendarEvents.map(event => ({
     ...event,
     users: toResolvedEventUsers(event.users, usersById),
@@ -1238,213 +1208,47 @@ export function handleDemoApiRequest(request: DemoApiRequest): DemoApiResult {
     return notFound();
   }
 
-  if (path === "/api/shopping-lists" && method === "GET") {
-    syncState(state);
-    return ok(state.shoppingLists);
-  }
+  if (path === "/api/shopping" && method === "GET")
+    return ok(state.shoppingItems);
 
-  if (path === "/api/shopping-lists" && method === "POST") {
-    const name = asTrimmedStringOrNull(body.name);
-    if (!name) {
-      return badRequest("name is required");
-    }
-    const timestamp = nowIso();
-    const listId = createDemoId("demo-shopping");
-    const itemInputs = asArray(body.items);
-    const items = itemInputs.map((itemInput, index) => {
-      const item = asRecord(itemInput);
-      return {
-        id: createDemoId("demo-shop-item"),
-        name: asTrimmedStringOrNull(item.name) ?? "",
-        quantity: asNumber(item.quantity) ?? 1,
-        unit: asTrimmedStringOrNull(item.unit),
-        checked: asBoolean(item.checked) ?? false,
-        notes: asTrimmedStringOrNull(item.notes),
-        order: asNumber(item.order) ?? index,
-        shoppingListId: listId,
-        label: asTrimmedStringOrNull(item.label),
-        food: asTrimmedStringOrNull(item.food),
-      };
-    });
-    const list = {
-      id: listId,
-      name,
-      order: nextOrder(state.shoppingLists),
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      items,
-      _count: { items: items.length },
-    } as unknown as ShoppingListWithOrder;
-    state.shoppingLists.unshift(list);
-    syncState(state);
-    return ok(getShoppingList(state, listId) ?? list);
-  }
-
-  if (path === "/api/shopping-lists/reorder" && method === "PUT") {
-    const listIds = asArray(body.listIds)
-      .filter(id => typeof id === "string");
-    if (!listIds.length) {
-      return badRequest("listIds array is required");
-    }
-    const orderMap = new Map(listIds.map((id, index) => [id, index]));
-    state.shoppingLists = [...state.shoppingLists]
-      .map((list) => {
-        const order = orderMap.get(list.id);
-        return order === undefined ? list : { ...list, order };
-      })
-      .sort((a, b) => {
-        const aOrder = orderMap.get(a.id);
-        const bOrder = orderMap.get(b.id);
-        if (aOrder === undefined && bOrder === undefined) {
-          return compareOrder(a, b);
-        }
-        if (aOrder === undefined) {
-          return 1;
-        }
-        if (bOrder === undefined) {
-          return -1;
-        }
-        return aOrder - bOrder;
-      }) as ShoppingListWithOrder[];
-    syncState(state);
-    return ok({ success: true });
-  }
-
-  const shoppingClearMatch = path.match(/^\/api\/shopping-lists\/([^/]+)\/items\/clear-completed$/);
-  if (shoppingClearMatch && method === "POST") {
-    const listId = decodeURIComponent(shoppingClearMatch[1] || "");
-    const list = getShoppingList(state, listId);
-    if (!list) {
-      return notFound();
-    }
-    if (hasKey(body, "action") && body.action !== "delete") {
-      return badRequest("Invalid action");
-    }
-    list.items = list.items.filter(item => !item.checked);
-    list.updatedAt = nowIso() as never;
-    syncState(state);
-    return ok({ success: true });
-  }
-
-  const shoppingItemsMatch = path.match(/^\/api\/shopping-lists\/([^/]+)\/items$/);
-  if (shoppingItemsMatch && method === "POST") {
-    const listId = decodeURIComponent(shoppingItemsMatch[1] || "");
-    const list = getShoppingList(state, listId);
-    if (!list) {
-      return notFound();
-    }
-    const item = {
+  if (path === "/api/shopping" && method === "POST") {
+    const created = asArray(body.names).map(asTrimmedStringOrNull).filter(name => name !== null).map(name => ({
       id: createDemoId("demo-shop-item"),
-      name: asTrimmedStringOrNull(body.name) ?? "",
-      quantity: asNumber(body.quantity) ?? 1,
-      unit: asTrimmedStringOrNull(body.unit),
-      checked: asBoolean(body.checked) ?? false,
-      notes: asTrimmedStringOrNull(body.notes),
-      order: nextOrder(list.items),
-      shoppingListId: listId,
-      label: asTrimmedStringOrNull(body.label),
-      food: asTrimmedStringOrNull(body.food),
-    };
-    list.items = [...list.items, item as never];
-    list.updatedAt = nowIso() as never;
-    syncState(state);
-    return ok(item);
+      name,
+      quantity: 1,
+      checked: false,
+      notes: null,
+      order: 0,
+    }));
+    if (!created.length)
+      return badRequest("Nothing to add");
+    for (const item of created)
+      state.shoppingItems.push({ ...item, order: nextOrder(state.shoppingItems) });
+    return ok(state.shoppingItems.slice(-created.length));
   }
 
-  const shoppingListMatch = path.match(/^\/api\/shopping-lists\/([^/]+)$/);
-  if (shoppingListMatch) {
-    const listId = decodeURIComponent(shoppingListMatch[1] || "");
-    const list = getShoppingList(state, listId);
-    if (!list) {
+  if (path === "/api/shopping/clear" && method === "POST") {
+    state.shoppingItems = state.shoppingItems.filter(item => !item.checked);
+    return ok({ success: true });
+  }
+
+  const shoppingMatch = path.match(/^\/api\/shopping\/([^/]+)$/);
+  if (shoppingMatch) {
+    const item = state.shoppingItems.find(entry => entry.id === decodeURIComponent(shoppingMatch[1] || ""));
+    if (!item)
       return notFound();
-    }
     if (method === "PUT") {
-      const name = asTrimmedStringOrNull(body.name);
-      if (name) {
-        list.name = name;
-      }
-      list.updatedAt = nowIso() as never;
-      syncState(state);
-      return ok(getShoppingList(state, listId) ?? list);
+      item.name = asTrimmedStringOrNull(body.name) ?? item.name;
+      item.quantity = asNumber(body.quantity) ?? item.quantity;
+      item.checked = asBoolean(body.checked) ?? item.checked;
+      if (hasKey(body, "notes"))
+        item.notes = asTrimmedStringOrNull(body.notes);
+      return ok(item);
     }
     if (method === "DELETE") {
-      state.shoppingLists = state.shoppingLists.filter(entry => entry.id !== listId);
-      syncState(state);
+      state.shoppingItems = state.shoppingItems.filter(entry => entry !== item);
       return ok({ success: true });
     }
-    return notFound();
-  }
-
-  if (path === "/api/shopping-list-items/reorder" && method === "PUT") {
-    const itemIds = asArray(body.itemIds)
-      .filter(id => typeof id === "string");
-    const firstItemId = itemIds[0];
-    if (!firstItemId) {
-      return badRequest("Item IDs array is required");
-    }
-    const location = getShoppingListItem(state, firstItemId);
-    if (!location) {
-      return notFound();
-    }
-    const orderMap = new Map(itemIds.map((id, index) => [id, index]));
-    location.list.items = location.list.items
-      .map((item) => {
-        const order = orderMap.get(item.id);
-        return order === undefined ? item : { ...item, order };
-      })
-      .sort(compareOrder);
-    location.list.updatedAt = nowIso() as never;
-    syncState(state);
-    return ok({ success: true });
-  }
-
-  const shoppingItemMatch = path.match(/^\/api\/shopping-list-items\/([^/]+)$/);
-  if (shoppingItemMatch && method === "PUT") {
-    const itemId = decodeURIComponent(shoppingItemMatch[1] || "");
-    const location = getShoppingListItem(state, itemId);
-    if (!location) {
-      return notFound();
-    }
-    const item = location.item;
-    if (hasKey(body, "name")) {
-      const name = asTrimmedStringOrNull(body.name);
-      if (name) {
-        item.name = name;
-      }
-    }
-    if (hasKey(body, "quantity")) {
-      const quantity = asNumber(body.quantity);
-      if (quantity !== null) {
-        item.quantity = quantity as never;
-      }
-    }
-    if (hasKey(body, "unit")) {
-      item.unit = asTrimmedStringOrNull(body.unit) as never;
-    }
-    if (hasKey(body, "checked")) {
-      const checked = asBoolean(body.checked);
-      if (checked !== null) {
-        item.checked = checked as never;
-      }
-    }
-    if (hasKey(body, "notes")) {
-      item.notes = asTrimmedStringOrNull(body.notes) as never;
-    }
-    if (hasKey(body, "order")) {
-      const order = asNumber(body.order);
-      if (order !== null) {
-        item.order = order as never;
-      }
-    }
-    if (hasKey(body, "label")) {
-      item.label = asTrimmedStringOrNull(body.label) as never;
-    }
-    if (hasKey(body, "food")) {
-      item.food = asTrimmedStringOrNull(body.food) as never;
-    }
-    location.list.updatedAt = nowIso() as never;
-    syncState(state);
-    return ok(item);
   }
 
   if (path === "/api/calendar-events" && method === "GET") {

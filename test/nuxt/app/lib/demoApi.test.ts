@@ -47,17 +47,9 @@ describe("demoApi handlers", () => {
   });
 
   it("creates a shopping list item", () => {
-    const lists = handleDemoApiRequest({ method: "GET", url: "/api/shopping-lists" });
-    const listId = (lists.body as { id: string }[])[0]?.id;
-    expect(listId).toBeTruthy();
-
-    const created = handleDemoApiRequest({
-      method: "POST",
-      url: `/api/shopping-lists/${listId}/items`,
-      body: { name: "Demo milk", quantity: 1 },
-    });
+    const created = handleDemoApiRequest({ method: "POST", url: "/api/shopping", body: { names: ["Demo milk"] } });
     expect(created.status).toBe(200);
-    expect((created.body as { name: string }).name).toBe("Demo milk");
+    expect(created.body).toMatchObject([{ name: "Demo milk", quantity: 1, checked: false }]);
   });
 
   it("creates a calendar event", () => {

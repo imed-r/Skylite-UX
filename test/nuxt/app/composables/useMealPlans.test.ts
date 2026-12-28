@@ -117,7 +117,6 @@ function createService(overrides: Partial<Record<keyof MealIntegrationService, R
     createMealPlan: vi.fn(),
     updateMealPlan: vi.fn(),
     deleteMealPlan: vi.fn().mockResolvedValue(undefined),
-    addRecipeToShoppingList: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
@@ -851,33 +850,5 @@ describe("useMealPlans", () => {
     await pendingDelete;
     expect(meals.value.map(entry => entry.id)).toEqual(["15"]);
     expect(service.getMealPlans).toHaveBeenCalledTimes(2);
-  });
-
-  it("syncs the integration after adding ingredients when it also handles shopping", async () => {
-    integrationsRef.value = [
-      createIntegration({ types: ["shopping", "meal"] }),
-      createIntegration({ id: "shop-1", types: ["shopping"] }),
-    ];
-    const service = createService();
-    services.set("meal-1", service);
-
-    const { addRecipeToShoppingList } = useMealPlans();
-    const ingredients = [{ id: "ing-1", title: null, text: "1 cup flour", integrationData: { referenceId: "ing-1" } }];
-    await addRecipeToShoppingList("meal-1", "list-1", "recipe-1", ingredients);
-
-    expect(service.addRecipeToShoppingList).toHaveBeenCalledWith("list-1", "recipe-1", ingredients);
-    expect(triggerImmediateSyncFn).toHaveBeenCalledTimes(1);
-    expect(triggerImmediateSyncFn).toHaveBeenCalledWith("meal-1");
-  });
-
-  it("does not sync after adding ingredients when shopping is not enabled on the integration", async () => {
-    const service = createService();
-    services.set("meal-1", service);
-
-    const { addRecipeToShoppingList } = useMealPlans();
-    await addRecipeToShoppingList("meal-1", "list-1", "recipe-1");
-
-    expect(service.addRecipeToShoppingList).toHaveBeenCalledWith("list-1", "recipe-1", undefined);
-    expect(triggerImmediateSyncFn).not.toHaveBeenCalled();
   });
 });

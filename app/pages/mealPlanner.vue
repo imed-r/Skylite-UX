@@ -321,7 +321,6 @@ async function handleDelete(entry: MealPlanEntry) {
     <MealIngredientsToListDialog
       v-if="ingredientsDialog"
       :is-open="!!ingredientsDialog"
-      :integration-id="ingredientsDialog.integrationId"
       :recipe="ingredientsDialog.recipe"
       @close="ingredientsDialog = null"
     />

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "demo-shop-item-1",
+    "name": "Milk",
+    "quantity": 1,
+    "checked": false,
+    "notes": null,
+    "order": 0
+  },
+  {
+    "id": "demo-shop-item-2",
+    "name": "Eggs",
+    "quantity": 12,
+    "checked": false,
+    "notes": "Large",
+    "order": 1
+  },
+  {
+    "id": "demo-shop-item-3",
+    "name": "Bread",
+    "quantity": 1,
+    "checked": true,
+    "notes": null,
+    "order": 2
+  },
+  {
+    "id": "demo-shop-item-4",
+    "name": "Apples",
+    "quantity": 6,
+    "checked": false,
+    "notes": null,
+    "order": 3
+  },
+  {
+    "id": "demo-shop-item-5",
+    "name": "Light bulbs",
+    "quantity": 4,
+    "checked": false,
+    "notes": "Soft white A19",
+    "order": 4
+  },
+  {
+    "id": "demo-shop-item-6",
+    "name": "Painter's tape",
+    "quantity": 2,
+    "checked": false,
+    "notes": null,
+    "order": 5
+  }
+]

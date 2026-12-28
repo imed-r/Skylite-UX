@@ -202,14 +202,13 @@ export const integrationConfigs: IntegrationConfig[] = [
   // - search_recipes: Can search recipes when planning a meal
   // - random_recipes: Can pick a random recipe when planning a meal
   // - view_recipes: Can show a recipe's ingredients and instructions
-  // - add_to_shopping: Can add a recipe's ingredients to a shopping list
+  // - add_to_shopping: Can add a recipe's ingredients to the family's shopping list
   // ================================================
   {
     service: "tandoor",
     label: "Tandoor",
     defaultName: "Tandoor",
     types: [
-      { type: "shopping", syncInterval: 5, capabilities: ["add_items", "edit_items"] },
       {
         type: "meal",
         syncInterval: 10,
@@ -265,7 +264,6 @@ export const integrationConfigs: IntegrationConfig[] = [
     label: "Mealie",
     defaultName: "Mealie",
     types: [
-      { type: "shopping", syncInterval: 5, capabilities: ["add_items", "clear_items", "edit_items"] },
       {
         type: "meal",
         syncInterval: 10,

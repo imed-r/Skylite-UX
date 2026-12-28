@@ -46,14 +46,7 @@ const TODO_TITLES = [
   "Recurring Yearly Todo",
 ] as const;
 
-const SHOPPING_LIST_NAMES = [
-  "E2E Test Shopping List",
-  "Test List for Items",
-  "Test List for Checking",
-  "Test List for Editing",
-  "Test List for Deletion",
-  "List to Delete",
-] as const;
+const SHOPPING_ITEM_PREFIX = "E2E ";
 
 export function resolveE2eDatabaseUrl(options: {
   env?: Record<string, unknown>;
@@ -85,10 +78,8 @@ export async function cleanupE2eDb(databaseUrl = process.env.DATABASE_URL): Prom
         OR: TODO_TITLES.map((title) => ({ title })),
       },
     });
-    const listDeleted = await prisma.shoppingList.deleteMany({
-      where: {
-        OR: SHOPPING_LIST_NAMES.map((name) => ({ name })),
-      },
+    const itemDeleted = await prisma.shoppingListItem.deleteMany({
+      where: { name: { startsWith: SHOPPING_ITEM_PREFIX } },
     });
     const intDeleted = await prisma.integration.deleteMany({
       where: {
@@ -108,12 +99,12 @@ export async function cleanupE2eDb(databaseUrl = process.env.DATABASE_URL): Prom
       eventDeleted.count +
       colDeleted.count +
       todoDeleted.count +
-      listDeleted.count +
+      itemDeleted.count +
       intDeleted.count +
       userDeleted.count;
     if (total > 0) {
       consola.debug(
-        `E2E cleanup: removed ${eventDeleted.count} events, ${colDeleted.count} todo columns, ${todoDeleted.count} todos, ${listDeleted.count} shopping lists, ${intDeleted.count} integrations, ${userDeleted.count} users`,
+        `E2E cleanup: removed ${eventDeleted.count} events, ${colDeleted.count} todo columns, ${todoDeleted.count} todos, ${itemDeleted.count} shopping items, ${intDeleted.count} integrations, ${userDeleted.count} users`,
       );
     }
   } catch (e) {

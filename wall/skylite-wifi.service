@@ -1,0 +1,18 @@
+[Unit]
+Description=WiFi settings for the Skylite wall display
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/skylite-wifi
+Restart=on-failure
+RestartSec=5
+UMask=0077
+RuntimeDirectory=skylite-wifi
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/netplan /run
+
+[Install]
+WantedBy=multi-user.target

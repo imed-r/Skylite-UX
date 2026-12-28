@@ -25,9 +25,10 @@ export function useIdleReturn() {
     isIdle = false;
   }
 
-  // Drawings stay up, and a child racing the clock needs to keep seeing it.
+  // Drawings stay up, a child racing the clock needs to keep seeing it, and signing in on a
+  // phone means switching between apps.
   function isStaying() {
-    return route.path === "/draw" || (route.path === "/timer" && !!timers.value?.length);
+    return route.path === "/draw" || route.path.startsWith("/connect/") || (route.path === "/timer" && !!timers.value?.length);
   }
 
   function check() {

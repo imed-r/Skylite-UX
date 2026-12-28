@@ -50,15 +50,6 @@ function seedDemoSync(
     setCachedIntegrationData("calendar", integrationId, events);
   }
 
-  for (const [integrationId, lists] of Object.entries(store.value.integrationShoppingLists)) {
-    nextSyncData[getSyncIntervalKey(integrationId, "shopping")] = {
-      data: lists,
-      lastSync: now,
-      success: true,
-    };
-    setCachedIntegrationData("shopping", integrationId, lists);
-  }
-
   for (const [integrationId, meals] of Object.entries(store.value.integrationMealPlans)) {
     nextSyncData[getSyncIntervalKey(integrationId, "meal")] = {
       data: meals,

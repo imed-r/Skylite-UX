@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useIntervalFn } from "@vueuse/core";
+
+import PhoneCodeDialog from "~/components/connect/phoneCodeDialog.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
 import { formatAppInstant } from "~/lib/appTimezone";
+import { isOnWall } from "~/lib/wallHelper";
 
 type TodoistStatus = { connected: boolean; lastSyncedAt: string | null; error: string | null };
 
@@ -11,7 +15,6 @@ const { data: status, refresh } = useAsyncData(
 );
 useLiveRefresh(["todoist-status"]);
 
-const token = ref("");
 const isBusy = ref(false);
 const isConfirming = ref(false);
 
@@ -24,40 +27,42 @@ const lastSynced = computed(() => status.value?.lastSyncedAt
     })
   : null);
 
-async function run(action: () => Promise<TodoistStatus>, success: string) {
+const isCodeOpen = ref(false);
+const isWorking = computed(() => Boolean(status.value?.connected && !status.value.error));
+
+function connect() {
+  if (isOnWall())
+    isCodeOpen.value = true;
+  else
+    navigateTo("/connect/todoist");
+}
+
+// The phone does the work; notice here as soon as it is finished.
+useIntervalFn(() => {
+  if (isCodeOpen.value)
+    refresh();
+}, 3000);
+watch(isWorking, async (isNowWorking) => {
+  if (!isNowWorking || !isCodeOpen.value)
+    return;
+  isCodeOpen.value = false;
+  showSuccess("Todoist", "Connected. Tasks and Shopping now stay in sync.");
+  await refreshNuxtData(["todos", "shopping-items"]);
+});
+
+async function disconnect() {
   if (isBusy.value)
     return;
   isBusy.value = true;
   try {
-    status.value = await action();
-    token.value = "";
+    status.value = await $fetch<TodoistStatus>("/api/todoist", { method: "DELETE" });
     isConfirming.value = false;
-    if (!status.value.error)
-      showSuccess("Todoist", success);
-    await refreshNuxtData(["todos", "native-shopping-lists"]);
+    showSuccess("Todoist", "Disconnected. Your lists were left as they are.");
   }
-  catch (error) {
-    const { data } = error as { data?: { message?: string } };
-    showError("Todoist", data?.message ?? "Something went wrong. Please try again.");
-    await refresh();
+  catch {
+    showError("Todoist", "Something went wrong. Please try again.");
   }
-  finally {
-    isBusy.value = false;
-  }
-}
-
-function connect() {
-  return run(
-    () => $fetch<TodoistStatus>("/api/todoist", { method: "POST", body: { token: token.value.trim() } }),
-    "Connected. Tasks and shopping lists now stay in sync.",
-  );
-}
-
-function disconnect() {
-  return run(
-    () => $fetch<TodoistStatus>("/api/todoist", { method: "DELETE" }),
-    "Disconnected. Your lists were left as they are.",
-  );
+  isBusy.value = false;
 }
 </script>
 
@@ -67,7 +72,7 @@ function disconnect() {
       Todoist
     </h2>
     <p class="mt-1 text-sm text-muted">
-      Keeps Tasks and the shopping lists in sync with the Todoist app on your phones, both ways.
+      Keeps Tasks and Shopping in sync with the Todoist app on your phones, both ways.
     </p>
 
     <div v-if="status?.connected" class="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -107,32 +112,20 @@ function disconnect() {
         Disconnect
       </UButton>
     </div>
-    <form
-      v-if="!status?.connected || status.error"
-      class="mt-4 flex flex-col gap-2"
-      @submit.prevent="connect"
+    <UButton
+      v-if="!isWorking"
+      class="mt-4"
+      size="lg"
+      icon="i-lucide-smartphone"
+      @click="connect"
     >
-      <label for="todoist-token" class="font-medium text-highlighted">API token</label>
-      <div class="flex flex-wrap gap-2">
-        <UInput
-          id="todoist-token"
-          v-model="token"
-          type="password"
-          autocomplete="off"
-          class="flex-1 min-w-48"
-          placeholder="Paste your token here"
-        />
-        <UButton
-          type="submit"
-          :loading="isBusy"
-          :disabled="!token.trim()"
-        >
-          {{ status?.connected ? "Reconnect" : "Connect" }}
-        </UButton>
-      </div>
-      <p class="text-sm text-muted">
-        In Todoist, open Settings, Integrations, Developer, then copy the API token.
-      </p>
-    </form>
+      {{ status?.connected ? "Connect again" : "Connect with your phone" }}
+    </UButton>
+    <PhoneCodeDialog
+      v-if="isCodeOpen"
+      title="Connect Todoist"
+      path="/connect/todoist"
+      @close="isCodeOpen = false"
+    />
   </section>
 </template>

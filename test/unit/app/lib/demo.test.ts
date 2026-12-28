@@ -219,7 +219,7 @@ describe("rebuildDemoShiftCalendarEvents", () => {
       users: [],
       todoColumns: [],
       todos: [],
-      shoppingLists: [],
+      shoppingItems: [],
       calendarEvents: [],
       integrations: [{
         id: integrationId,
@@ -235,7 +235,6 @@ describe("rebuildDemoShiftCalendarEvents", () => {
         updatedAt: new Date("2027-01-01T00:00:00.000Z"),
       }],
       integrationCalendarEvents: {},
-      integrationShoppingLists: {},
       integrationMealPlans: {},
       shiftsRotations: {
         [integrationId]: [{

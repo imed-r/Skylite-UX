@@ -1,5 +1,5 @@
 import type { CalendarEvent } from "~/types/calendar";
-import type { ShoppingListItem, TodoWithOrder, User } from "~/types/database";
+import type { ShoppingItem, TodoWithOrder, User } from "~/types/database";
 
 import {
   addAppDays,
@@ -229,7 +229,7 @@ export function selectHomeTodos(todos: readonly TodoWithOrder[], now: Date) {
 }
 
 /** Keeps a list in its own order, with checked items at the end. */
-export function sortShoppingItems(items: readonly ShoppingListItem[]) {
+export function sortShoppingItems(items: readonly ShoppingItem[]) {
   return [...items].sort((a, b) =>
     Number(a.checked) - Number(b.checked) || (a.order || 0) - (b.order || 0));
 }

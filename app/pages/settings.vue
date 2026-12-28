@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 
+import { useIntervalFn } from "@vueuse/core";
 import { consola } from "consola";
 
 import type { KeyboardMode } from "~/lib/keyboard";
@@ -19,12 +20,16 @@ import type {
   NavigationLayout,
 } from "~/types/ui";
 
+import PhoneCodeDialog from "~/components/connect/phoneCodeDialog.vue";
 import ThemeGrid from "~/components/family/themeGrid.vue";
 import SettingsIntegrationDialog from "~/components/settings/settingsIntegrationDialog.vue";
+import SettingsResetCard from "~/components/settings/settingsResetCard.vue";
 import SettingsTodoistCard from "~/components/settings/settingsTodoistCard.vue";
 import SettingsUserDialog from "~/components/settings/settingsUserDialog.vue";
+import SettingsWifiCard from "~/components/settings/settingsWifiCard.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
 import { useAppLayout, useClientPreferences } from "~/composables/useClientPreferences";
+import { isOnWall } from "~/lib/wallHelper";
 import { integrationServices } from "~/plugins/03.appInit";
 import { getErrorMessage } from "~/types/errors";
 import {
@@ -147,6 +152,26 @@ const integrationList = computed(() => integrations.value as Integration[]);
 const integrationIcons = computed(() => new Map(
   integrationList.value.map(integration => [integration.id, getIntegrationIcon(integration) || "i-lucide-plug"]),
 ));
+
+// Calendars are connected on a phone; the wall only shows the code and waits.
+const isCalendarCodeOpen = ref(false);
+const connectedCalendars = computed(() => integrationList.value
+  .filter(integration => ["google", "iCal"].includes(integration.service) && !integrationNeedsReauth(integration))
+  .length);
+function connectCalendar() {
+  if (isOnWall())
+    isCalendarCodeOpen.value = true;
+  else
+    navigateTo("/connect/google");
+}
+useIntervalFn(() => {
+  if (isCalendarCodeOpen.value)
+    refreshNuxtData("integrations");
+}, 3000);
+watch(connectedCalendars, (count, before) => {
+  if (count > before)
+    isCalendarCodeOpen.value = false;
+});
 
 onMounted(async () => {
   const oauthError = route.query.error;
@@ -725,19 +750,6 @@ function getServiceLabel(integration: Integration): string {
       >
         <div
           class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
-          :class="{ 'col-span-2': isWideLandscape }"
-        >
-          <h2 class="text-lg font-semibold text-highlighted">
-            Theme
-          </h2>
-          <p class="mb-4 text-sm text-muted">
-            Changes every screen in the house
-          </p>
-          <ThemeGrid />
-        </div>
-
-        <div
-          class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
         >
           <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <div>
@@ -827,9 +839,19 @@ function getServiceLabel(integration: Integration): string {
                 Integrations
               </h2>
             </div>
-            <UButton icon="i-lucide-plug" @click="openIntegrationDialog()">
-              Add Integration
-            </UButton>
+            <div class="flex flex-wrap gap-2">
+              <UButton icon="i-lucide-smartphone" @click="connectCalendar">
+                Google Calendar
+              </UButton>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-plug"
+                @click="openIntegrationDialog()"
+              >
+                Other
+              </UButton>
+            </div>
           </div>
 
           <div v-if="servicesInitializing" class="text-center py-8">
@@ -942,7 +964,8 @@ function getServiceLabel(integration: Integration): string {
           </div>
         </div>
 
-        <SettingsTodoistCard :class="{ 'col-span-2': isWideLandscape }" />
+        <SettingsTodoistCard />
+        <SettingsWifiCard />
 
         <div
           class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
@@ -1116,8 +1139,30 @@ function getServiceLabel(integration: Integration): string {
             </div>
           </div>
         </div>
+
+        <SettingsResetCard :class="{ 'col-span-2': isWideLandscape }" />
+
+        <div
+          class="min-w-0 bg-default rounded-lg shadow-sm border border-default p-4 sm:p-6"
+          :class="{ 'col-span-2': isWideLandscape }"
+        >
+          <h2 class="text-lg font-semibold text-highlighted">
+            Theme
+          </h2>
+          <p class="mb-4 text-sm text-muted">
+            Changes every screen in the house
+          </p>
+          <ThemeGrid />
+        </div>
       </div>
     </div>
+
+    <PhoneCodeDialog
+      v-if="isCalendarCodeOpen"
+      title="Connect Google Calendar"
+      path="/connect/google"
+      @close="isCalendarCodeOpen = false"
+    />
 
     <SettingsUserDialog
       :user="selectedUser"

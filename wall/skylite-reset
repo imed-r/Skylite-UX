@@ -1,0 +1,76 @@
+#!/bin/bash
+# Factory reset for the wall display. Started by skylite-wifi when someone confirms it in Settings.
+# Keeps only the Google app this display signs in through: it belongs to whoever set the display up,
+# not to the family using it, and holds no access to anyone's calendar.
+set -uo pipefail
+
+COMPOSE_DIR=${COMPOSE_DIR:-/opt/skylite}
+APP_SERVICE=${APP_SERVICE:-skylite-ux}
+DB_SERVICE=${DB_SERVICE:-skylite-ux-db}
+APP_URL=${APP_URL:-http://localhost:3000}
+BACKUP_DIR=${BACKUP_DIR:-/var/backups/skylite}
+KIOSK_UNIT=${KIOSK_UNIT:-skylite-kiosk}
+KIOSK_HOME=${KIOSK_HOME:-/home/kiosk}
+WIFI_CONFIG=${WIFI_CONFIG:-/etc/netplan/20-wifi.yaml}
+WIFI_INTERFACE=${WIFI_INTERFACE:-wlan0}
+
+[ "${1:-}" = --erase ] || { echo "usage: skylite-reset --erase [--forget-wifi]" >&2; exit 2; }
+
+cd "$COMPOSE_DIR" || exit 1
+sql() { docker compose exec -T "$DB_SERVICE" psql -v ON_ERROR_STOP=1 -U skylite -d skylite -qtA "$@"; }
+
+# Whatever happens, the screen must come back
+finish() {
+  docker compose up -d --no-deps "$APP_SERVICE"
+  systemctl start "$KIOSK_UNIT"
+}
+trap finish EXIT
+
+google_app=$(sql -c "
+  SELECT encode(convert_to(app::text, 'UTF8'), 'base64') FROM (
+    SELECT jsonb_build_object('clientId', settings->>'clientId', 'clientSecret', settings->>'clientSecret') AS app, 0 AS rank, \"updatedAt\"
+    FROM integrations WHERE service = 'google' AND settings->>'clientId' <> '' AND settings->>'clientSecret' <> ''
+    UNION ALL
+    SELECT value, 1, \"updatedAt\" FROM home_settings WHERE key = 'google-app'
+  ) AS found ORDER BY rank, \"updatedAt\" DESC LIMIT 1" | tr -d '\n') || { echo "database not reachable; nothing erased" >&2; exit 1; }
+
+systemctl stop "$KIOSK_UNIT"
+docker compose stop "$APP_SERVICE" || exit 1
+sql -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' || exit 1
+rm -f "$BACKUP_DIR"/*.sql.gz
+# Settings this screen remembers, its cookies and its history
+rm -rf "$KIOSK_HOME/.config/chromium" "$KIOSK_HOME/.cache/chromium"
+
+docker compose up -d --no-deps "$APP_SERVICE" # builds an empty database
+for _ in $(seq 60); do
+  curl -sf -o /dev/null "$APP_URL/home" && ready=1 && break
+  sleep 2
+done
+[ -n "${ready:-}" ] || echo "Skylite did not start in time" >&2
+if [ -n "$google_app" ]; then
+  sql -c "INSERT INTO home_settings (key, value, \"updatedAt\")
+    VALUES ('google-app', convert_from(decode('$google_app', 'base64'), 'UTF8')::jsonb, now())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+fi
+
+if [ "${2:-}" = --forget-wifi ]; then
+  # WiFi can only look for networks while one is configured, so this names one that does not exist
+  umask 077
+  cat > "$WIFI_CONFIG" <<YAML
+# Written by skylite-reset
+network:
+  version: 2
+  renderer: networkd
+  wifis:
+    $WIFI_INTERFACE:
+      dhcp4: yes
+      dhcp6: yes
+      access-points:
+        "skylite-not-set-up": {"password": "$(head -c 24 /dev/urandom | base64 | tr -d '/+=')"}
+YAML
+  rm -f "$WIFI_CONFIG.previous"
+  netplan generate
+  systemctl daemon-reload
+  systemctl restart "netplan-wpa-$WIFI_INTERFACE.service"
+fi
+echo "Factory reset finished"

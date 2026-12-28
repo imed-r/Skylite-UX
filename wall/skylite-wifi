@@ -1,0 +1,292 @@
+#!/usr/bin/python3
+"""Lets the wall display's own browser choose the WiFi network and start a factory reset.
+
+Skylite has no login, so this listens on the loopback address only and answers only the page the
+kiosk shows. Nothing else on the network can reach it. A network that does not work is undone.
+"""
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 3010
+HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+ORIGIN = "http://localhost:3000"
+INTERFACE = os.environ.get("WIFI_INTERFACE", "wlan0")
+CONFIG = os.environ.get("WIFI_CONFIG", "/etc/netplan/20-wifi.yaml")
+BACKUP = CONFIG + ".previous"  # not read by netplan, which only takes *.yaml
+REPLIES = os.environ.get("RUNTIME_DIRECTORY", "/run")  # wpa_supplicant cannot see a private /tmp
+JOIN_SECONDS = 40
+RESET = "/usr/local/bin/skylite-reset"
+
+busy = threading.Lock()
+result = {"state": "idle", "network": None, "message": None}
+
+
+class Problem(Exception):
+    """A message that can be shown on the screen."""
+
+
+def run(*command, check=False):
+    done = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    if check and done.returncode:
+        raise RuntimeError(f"{command[0]} failed ({done.returncode})")
+    return done.stdout
+
+
+def wpa(*command):
+    return run("wpa_cli", "-s", REPLIES, "-i", INTERFACE, *command)
+
+
+def decode_name(text):
+    """wpa_cli prints names with \\xNN, \\" and \\\\ escapes."""
+    simple = {"n": b"\n", "r": b"\r", "t": b"\t", "e": b"\x1b", '"': b'"', "\\": b"\\"}
+    raw = b""
+    for match in re.finditer(r"\\x([0-9a-fA-F]{2})|\\(.)|([^\\]+)", text):
+        if match[1]:
+            raw += bytes.fromhex(match[1])
+        else:
+            raw += simple.get(match[2], b"") if match[2] else match[3].encode()
+    return raw.decode("utf-8", "replace")
+
+
+def security_of(flags):
+    if "PSK" in flags or "SAE" in flags:
+        return "password"
+    return "unsupported" if re.search("WPA|RSN|EAP|WEP|OWE", flags) else "open"
+
+
+def parse_scan(text):
+    """One entry per name, strongest signal first."""
+    found = {}
+    for line in text.splitlines()[1:]:
+        parts = line.split("\t", 4)
+        if len(parts) < 5 or not parts[4]:
+            continue
+        name = decode_name(parts[4])
+        if not name.strip("\0"):
+            continue
+        signal = int(parts[2])
+        if name not in found or signal > found[name]["signal"]:
+            found[name] = {"name": name, "signal": signal, "security": security_of(parts[3])}
+    return sorted(found.values(), key=lambda network: -network["signal"])
+
+
+def link():
+    values = dict(line.split("=", 1) for line in wpa("status").splitlines() if "=" in line)
+    joined = values.get("wpa_state") == "COMPLETED"
+    return decode_name(values.get("ssid", "")) if joined else None
+
+
+def address(names=re.escape(INTERFACE)):
+    entries = json.loads(run("ip", "-j", "-4", "addr", "show", "scope", "global") or "[]")
+    return next((info["local"] for entry in entries if re.fullmatch(names, entry.get("ifname", ""))
+                 for info in entry.get("addr_info", [])), None)
+
+
+def home_address():
+    """Where phones find this display: over WiFi, or else by cable."""
+    return address() or address(r"(en|eth|end|lan)\w*")
+
+
+def scan():
+    wpa("scan")
+    networks = []
+    for _ in range(6):
+        time.sleep(1)
+        networks = parse_scan(wpa("scan_results")) or networks
+    return networks
+
+
+def make_config(name, password, hidden):
+    point = {}
+    if password:
+        point["password"] = password
+    if hidden:
+        point["hidden"] = True
+    # JSON strings are valid YAML, which keeps odd characters in a name or password harmless
+    quote = lambda value: json.dumps(value, ensure_ascii=False)
+    return (
+        "# Written by skylite-wifi\n"
+        "network:\n  version: 2\n  renderer: networkd\n  wifis:\n"
+        f"    {INTERFACE}:\n      dhcp4: yes\n      dhcp6: yes\n      access-points:\n"
+        f"        {quote(name)}: {quote(point)}\n"
+    )
+
+
+def validate(body):
+    name, password, hidden = body.get("name"), body.get("password") or "", body.get("hidden") is True
+    if not isinstance(name, str) or not name or len(name.encode()) > 32 or not name.isprintable():
+        raise Problem("That network name can't be used.")
+    if not isinstance(password, str):
+        raise Problem("That password can't be used.")
+    if password and not re.fullmatch(r"[ -~]{8,63}", password):
+        raise Problem("A WiFi password has 8 to 63 letters, numbers or symbols.")
+    return name, password, hidden
+
+
+def write_config(text):
+    temporary = CONFIG + ".new"
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w") as file:
+        file.write(text)
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(temporary, CONFIG)
+
+
+def restart_wifi():
+    run("netplan", "generate", check=True)
+    run("systemctl", "daemon-reload", check=True)
+    run("systemctl", "restart", f"netplan-wpa-{INTERFACE}.service", check=True)
+
+
+def wait_until_joined(name):
+    """Returns nothing once online, otherwise raises the reason."""
+    deadline = time.monotonic() + JOIN_SECONDS
+    joined, steady = False, 0
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        if link() != name:
+            steady = 0
+            if "TEMP-DISABLED" in wpa("list_networks"):
+                raise Problem(f"Couldn't join {name}. Check the password.")
+        elif not joined:
+            joined = True
+            # Drop the old address so that only one from the new router counts
+            run("ip", "-4", "addr", "flush", "dev", INTERFACE, "scope", "global")
+            run("networkctl", "reconfigure", INTERFACE)
+        else:
+            steady = steady + 1 if address() else 0
+            if steady == 3:  # the link can drop once more while it is being set up
+                return
+    raise Problem(f"{name} didn't give this screen an address." if joined else f"Couldn't reach {name}.")
+
+
+def restore():
+    os.replace(BACKUP, CONFIG)
+    restart_wifi()
+
+
+def start_reset(body):
+    if body.get("confirm") != "erase":
+        raise Problem("Not understood.")
+    command = ["systemd-run", "--unit=skylite-reset", "--collect", RESET, "--erase"]
+    if body.get("forgetWifi") is not False:
+        command.append("--forget-wifi")
+    try:
+        run(*command, check=True)
+    except (OSError, RuntimeError):
+        raise Problem("The reset could not be started. Nothing was erased.") from None
+
+
+def connect(name, password, hidden):
+    try:
+        with open(CONFIG) as file:
+            previous = file.read()
+        descriptor = os.open(BACKUP, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w") as file:
+            file.write(previous)
+            file.flush()
+            os.fsync(file.fileno())
+        try:
+            write_config(make_config(name, password, hidden))
+            restart_wifi()
+            wait_until_joined(name)
+            os.remove(BACKUP)
+            result.update(state="connected", message=None)
+        except Exception as error:
+            restore()
+            for _ in range(20):
+                time.sleep(1)
+                if link() and address():
+                    break
+            reason = str(error) if isinstance(error, Problem) else f"Couldn't join {name}."
+            back = link()
+            result.update(state="failed", message=f"{reason} " + (
+                f"This screen is back on {back}." if back else "The earlier settings were put back."))
+            if not isinstance(error, Problem):
+                print("connect failed:", type(error).__name__, error, flush=True)
+    except Exception as error:
+        print("connect failed:", type(error).__name__, error, flush=True)
+        result.update(state="failed", message="Something went wrong. Please try again.")
+    finally:
+        busy.release()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def reply(self, status, body=None):
+        data = json.dumps(body).encode() if body is not None else b""
+        self.send_response(status)
+        self.send_header("Access-Control-Allow-Origin", ORIGIN)
+        self.send_header("Access-Control-Allow-Headers", "content-type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def is_wall(self):
+        if self.headers.get("Host") in HOSTS and self.headers.get("Origin") == ORIGIN:
+            return True
+        self.reply(403, {"message": "WiFi can only be changed on the wall display."})
+        return False
+
+    def do_OPTIONS(self):
+        if self.is_wall():
+            self.reply(204)
+
+    def do_GET(self):
+        if not self.is_wall():
+            return
+        if self.path == "/status":
+            now = dict(result)
+            # wpa_cli hangs while WiFi restarts, and would then answer with old news
+            settled = now["state"] != "connecting"
+            self.reply(200, {"current": link() if settled else None, "address": home_address() if settled else None, **now})
+        elif self.path == "/networks":
+            if result["state"] == "connecting":
+                self.reply(409, {"message": "Still connecting."})
+            else:
+                self.reply(200, scan())
+        else:
+            self.reply(404, {"message": "Not found"})
+
+    def do_POST(self):
+        if not self.is_wall():
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if self.path not in ("/connect", "/reset") or not 0 < length < 2000:
+                raise Problem("Not understood.")
+            body = json.loads(self.rfile.read(length))
+            if self.headers.get_content_type() != "application/json" or not isinstance(body, dict):
+                raise Problem("Not understood.")
+            if self.path == "/reset":
+                if result["state"] == "connecting":
+                    raise Problem("Still connecting to WiFi. Please try again in a minute.")
+                start_reset(body)
+                return self.reply(202, {"state": "erasing"})
+            name, password, hidden = validate(body)
+        except Problem as error:
+            return self.reply(400, {"message": str(error)})
+        except ValueError:
+            return self.reply(400, {"message": "Not understood."})
+        if not busy.acquire(blocking=False):
+            return self.reply(409, {"message": "Still connecting."})
+        result.update(state="connecting", network=name, message=None)
+        threading.Thread(target=connect, args=(name, password, hidden)).start()
+        self.reply(202, {"state": "connecting"})
+
+
+if __name__ == "__main__":
+    if os.path.exists(BACKUP):  # the power went out in the middle of a change
+        restore()
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

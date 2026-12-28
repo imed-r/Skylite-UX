@@ -8,9 +8,7 @@ import type {
   MealPlanEntry,
   MealPlanInput,
   MealRecipe,
-  MealRecipeIngredient,
   MealRecipeSummary,
-  MealShoppingListOption,
 } from "~/types/integrations";
 
 import { integrationConfigs } from "~/integrations/integrationConfig";
@@ -621,26 +619,6 @@ export function useMealPlans() {
     return await getMealService(integrationId).getRecipe?.(slug) ?? null;
   }
 
-  async function getShoppingListOptions(integrationId: string): Promise<MealShoppingListOption[]> {
-    return await getMealService(integrationId).getShoppingListOptions?.() ?? [];
-  }
-
-  async function addRecipeToShoppingList(
-    integrationId: string,
-    listId: string,
-    recipeId: string,
-    ingredients?: MealRecipeIngredient[],
-  ) {
-    const service = getMealService(integrationId);
-    if (!service.addRecipeToShoppingList)
-      throw new Error("This integration does not support adding ingredients to a shopping list");
-    await service.addRecipeToShoppingList(listId, recipeId, ingredients);
-
-    const mealIntegration = mealIntegrations.value.find(integration => integration.id === integrationId);
-    if (mealIntegration?.types.includes("shopping"))
-      syncInBackground(integrationId);
-  }
-
   return {
     mealIntegrations,
     hasMealIntegrations,
@@ -657,7 +635,5 @@ export function useMealPlans() {
     searchRecipes,
     getRandomRecipe,
     getRecipe,
-    getShoppingListOptions,
-    addRecipeToShoppingList,
   };
 }

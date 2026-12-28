@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 
 export const TASK_LIST_ID = "family-tasks";
-export const LOOSE_ITEMS_LIST = "Anything else";
 
-export type LinkKind = "task" | "item" | "list";
+export type LinkKind = "task" | "item";
 
-/** A task, shopping item or shopping list in the shape both sides are compared in. */
+/** A task or shopping item in the shape both sides are compared in. */
 export type LocalRow = {
   id: string;
   kind: LinkKind;
@@ -13,8 +12,6 @@ export type LocalRow = {
   notes: string;
   done: boolean;
   dueAt: Date | null;
-  /** The shopping list an item is on */
-  listId?: string;
 };
 
 export type Link = {
@@ -43,7 +40,6 @@ export type PlannedChange
 export type TodoistItem = {
   id: string;
   project_id: string;
-  section_id: string | null;
   content: string;
   description: string;
   due: { date: string } | null;
@@ -54,11 +50,8 @@ export type TodoistItem = {
 
 export type TodoistSection = {
   id: string;
-  project_id: string;
-  name: string;
   is_deleted: boolean;
   is_archived: boolean;
-  section_order: number;
 };
 
 export type TodoistProject = {
@@ -102,10 +95,6 @@ export function parseItemTitle(title: string) {
     : { name: title.trim(), quantity: 1 };
 }
 
-export function isLooseList(link: Link) {
-  return link.id.startsWith("project:");
-}
-
 function sameTime(a: Date | null, b: Date | null) {
   return (a?.getTime() ?? null) === (b?.getTime() ?? null);
 }
@@ -121,36 +110,21 @@ type PlanInput = {
 export function planChanges({ rows, links, connection, formatDueDate }: PlanInput): PlannedChange[] {
   const linkByLocalId = new Map(links.map(link => [link.localId, link]));
   const rowIds = new Set(rows.map(row => row.id));
-  const tempId = (row: { id: string }) => createCommandId(connection.id, row.id, "temp");
   const toDue = (date: Date | null) => date ? { date: formatDueDate(date) } : null;
-
-  const getPlacement = (row: LocalRow) => {
-    if (row.kind === "task")
-      return { project_id: connection.tasksProjectId };
-    const list = row.listId ? linkByLocalId.get(row.listId) : undefined;
-    if (list && isLooseList(list))
-      return { project_id: connection.shoppingProjectId };
-    return {
-      project_id: connection.shoppingProjectId,
-      section_id: list?.id ?? tempId({ id: row.listId ?? "" }),
-    };
-  };
 
   const getCreate = (row: LocalRow): PlannedChange => ({
     action: "create",
     row,
     commands: [{
-      type: row.kind === "list" ? "section_add" : "item_add",
+      type: "item_add",
       uuid: createCommandId(connection.id, row.id, "add"),
-      temp_id: tempId(row),
-      args: row.kind === "list"
-        ? { name: row.title, project_id: connection.shoppingProjectId }
-        : {
-            content: row.title,
-            description: row.notes,
-            ...getPlacement(row),
-            ...(row.dueAt && { due: toDue(row.dueAt) }),
-          },
+      temp_id: createCommandId(connection.id, row.id, "temp"),
+      args: {
+        content: row.title,
+        description: row.notes,
+        project_id: row.kind === "task" ? connection.tasksProjectId : connection.shoppingProjectId,
+        ...(row.dueAt && { due: toDue(row.dueAt) }),
+      },
     }],
   });
 
@@ -161,31 +135,24 @@ export function planChanges({ rows, links, connection, formatDueDate }: PlanInpu
       args: { id: link.id, ...args },
     });
     const commands: TodoistCommand[] = [];
-    if (row.kind === "list") {
-      if (row.title !== link.title && !isLooseList(link))
-        commands.push(command("section_update", { name: row.title }));
-    }
-    else {
-      if (link.done && !row.done)
-        commands.push(command("item_uncomplete"));
-      const fields = {
-        ...(row.title !== link.title && { content: row.title }),
-        ...(row.notes !== link.notes && { description: row.notes }),
-        ...(!sameTime(row.dueAt, link.dueAt) && { due: toDue(row.dueAt) }),
-      };
-      // Todoist has archived a finished task, so edits to it wait until it is reopened.
-      if (Object.keys(fields).length && !(row.done && link.done))
-        commands.push(command("item_update", fields));
-      // item_close also moves a repeating task on to its next date.
-      if (row.done && !link.done)
-        commands.push(command("item_close"));
-    }
+    if (link.done && !row.done)
+      commands.push(command("item_uncomplete"));
+    const fields = {
+      ...(row.title !== link.title && { content: row.title }),
+      ...(row.notes !== link.notes && { description: row.notes }),
+      ...(!sameTime(row.dueAt, link.dueAt) && { due: toDue(row.dueAt) }),
+    };
+    // Todoist has archived a finished task, so edits to it wait until it is reopened.
+    if (Object.keys(fields).length && !(row.done && link.done))
+      commands.push(command("item_update", fields));
+    // item_close also moves a repeating task on to its next date.
+    if (row.done && !link.done)
+      commands.push(command("item_close"));
     return commands.length ? { action: "update", row, link, commands } : null;
   };
 
   const changes: PlannedChange[] = [];
-  const ordered = [...rows].sort((a, b) => Number(b.kind === "list") - Number(a.kind === "list"));
-  for (const row of ordered) {
+  for (const row of rows) {
     const link = linkByLocalId.get(row.id);
     if (link) {
       const update = getUpdate(row, link);
@@ -197,16 +164,15 @@ export function planChanges({ rows, links, connection, formatDueDate }: PlanInpu
     }
   }
 
-  const removed = links.filter(link => !rowIds.has(link.localId));
-  for (const link of removed.sort((a, b) => Number(a.kind === "list") - Number(b.kind === "list"))) {
+  for (const link of links.filter(link => !rowIds.has(link.localId))) {
     changes.push({
       action: "delete",
       link,
       // Clearing finished tasks off the wall leaves the history in Todoist alone.
-      commands: link.done || isLooseList(link)
+      commands: link.done
         ? []
         : [{
-            type: link.kind === "list" ? "section_delete" : "item_delete",
+            type: "item_delete",
             uuid: createCommandId(connection.id, link.id, link.revision, "delete"),
             args: { id: link.id },
           }],

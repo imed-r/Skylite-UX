@@ -4,14 +4,10 @@ import { toRaw } from "vue";
 
 import type { CalendarEvent } from "~/types/calendar";
 import type {
-  CreateShoppingListItemInput,
   Integration,
-  ShoppingListItem,
-  ShoppingListWithItemsAndCount,
-  ShoppingListWithOrder,
+  ShoppingItem,
   TodoColumn,
   TodoWithUser,
-  UpdateShoppingListItemInput,
   User,
 } from "~/types/database";
 import type {
@@ -19,7 +15,6 @@ import type {
   MealPlanEntry,
   MealPlanInput,
   MealRecipe,
-  MealRecipeIngredient,
   MealRecipeSummary,
   ShiftAssignmentItem,
   ShiftRotationItem,
@@ -32,12 +27,11 @@ import { isValidTimezone } from "~/types/ui";
 import calendarEventsFixture from "../../demo/calendar-events.json";
 import integrationCalendarEventsFixture from "../../demo/integration-calendar-events.json";
 import integrationMealPlansFixture from "../../demo/integration-meal-plans.json";
-import integrationShoppingListsFixture from "../../demo/integration-shopping-lists.json";
 import integrationsFixture from "../../demo/integrations.json";
 import recipesFixture from "../../demo/recipes.json";
 import shiftsAssignmentsFixture from "../../demo/shifts-assignments.json";
 import shiftsRotationsFixture from "../../demo/shifts-rotations.json";
-import shoppingListsFixture from "../../demo/shopping-lists.json";
+import shoppingItemsFixture from "../../demo/shopping-items.json";
 import todoColumnsFixture from "../../demo/todo-columns.json";
 import todosFixture from "../../demo/todos.json";
 import usersFixture from "../../demo/users.json";
@@ -53,11 +47,10 @@ export type DemoStore = {
   users: User[];
   todoColumns: TodoColumn[];
   todos: TodoWithUser[];
-  shoppingLists: ShoppingListWithOrder[];
+  shoppingItems: ShoppingItem[];
   calendarEvents: CalendarEvent[];
   integrations: Integration[];
   integrationCalendarEvents: Record<string, CalendarEvent[]>;
-  integrationShoppingLists: Record<string, ShoppingListWithItemsAndCount[]>;
   integrationMealPlans: Record<string, MealPlanEntry[]>;
   shiftsRotations: Record<string, ShiftRotationItem[]>;
   shiftsAssignments: Record<string, ShiftAssignmentItem[]>;
@@ -327,11 +320,10 @@ export function createDemoSeed(now = new Date()): DemoStore {
     users,
     todoColumns,
     todos,
-    shoppingLists: shiftDates(cloneJson(shoppingListsFixture), dayOffset) as unknown as ShoppingListWithOrder[],
+    shoppingItems: cloneJson(shoppingItemsFixture),
     calendarEvents,
     integrations: shiftDates(cloneJson(integrationsFixture), dayOffset) as unknown as Integration[],
     integrationCalendarEvents,
-    integrationShoppingLists: shiftDates(cloneJson(integrationShoppingListsFixture), dayOffset) as unknown as Record<string, ShoppingListWithItemsAndCount[]>,
     integrationMealPlans,
     shiftsRotations: shiftDates(cloneJson(shiftsRotationsFixture), dayOffset) as unknown as Record<string, ShiftRotationItem[]>,
     shiftsAssignments,
@@ -548,8 +540,6 @@ export function seedDemoIntegrationCaches() {
   const store = ensureDemoStore();
   for (const [integrationId, meals] of Object.entries(store.value.integrationMealPlans))
     setNuxtData(getIntegrationCacheKey("meal", integrationId), meals);
-  for (const [integrationId, lists] of Object.entries(store.value.integrationShoppingLists))
-    setNuxtData(getIntegrationCacheKey("shopping", integrationId), lists);
   publishDemoCalendarCaches(store.value.integrationCalendarEvents);
 }
 
@@ -576,15 +566,6 @@ function findDemoRecipe(slugOrId: string) {
   return recipes.find(recipe => recipe.id === slugOrId || recipe.slug === slugOrId) ?? null;
 }
 
-function syncDemoIntegrationShoppingLists(integrationId: string, lists: ShoppingListWithItemsAndCount[]) {
-  const store = ensureDemoStore();
-  store.value.integrationShoppingLists = {
-    ...store.value.integrationShoppingLists,
-    [integrationId]: lists,
-  };
-  setNuxtData(getIntegrationCacheKey("shopping", integrationId), lists);
-}
-
 function syncDemoIntegrationMealPlans(integrationId: string, meals: MealPlanEntry[]) {
   const store = ensureDemoStore();
   store.value.integrationMealPlans = {
@@ -594,39 +575,11 @@ function syncDemoIntegrationMealPlans(integrationId: string, meals: MealPlanEntr
   setNuxtData(getIntegrationCacheKey("meal", integrationId), meals);
 }
 
-function getDemoShoppingLists(integrationId: string) {
-  return ensureDemoStore().value.integrationShoppingLists[integrationId] ?? [];
-}
-
 function getDemoMealPlans(integrationId: string) {
   return ensureDemoStore().value.integrationMealPlans[integrationId] ?? [];
 }
 
 export function createDemoIntegrationService(integrationId: string): IntegrationService {
-  async function updateShoppingListItem(itemId: string, updates: UpdateShoppingListItemInput) {
-    const lists = getDemoShoppingLists(integrationId);
-    let updated: ShoppingListItem | null = null;
-    syncDemoIntegrationShoppingLists(
-      integrationId,
-      lists.map((list) => {
-        const index = list.items.findIndex(item => item.id === itemId);
-        if (index === -1)
-          return list;
-        const current = list.items[index];
-        if (!current)
-          return list;
-        const items = [...list.items];
-        const nextItem = { ...current, ...updates };
-        items[index] = nextItem;
-        updated = nextItem as unknown as ShoppingListItem;
-        return { ...list, items, updatedAt: new Date() };
-      }),
-    );
-    if (!updated)
-      throw new Error("Shopping list item not found");
-    return updated;
-  }
-
   return {
     async initialize() {},
     async validate() {
@@ -634,55 +587,6 @@ export function createDemoIntegrationService(integrationId: string): Integration
     },
     async getStatus() {
       return { isConnected: true, lastChecked: new Date() };
-    },
-    async getShoppingLists() {
-      return getDemoShoppingLists(integrationId);
-    },
-    async addItemToList(listId: string, item: CreateShoppingListItemInput) {
-      const lists = getDemoShoppingLists(integrationId);
-      const list = lists.find(entry => entry.id === listId);
-      if (!list)
-        throw new Error("Shopping list not found");
-      const created = {
-        id: createDemoId("demo-shop-item"),
-        name: item.name,
-        quantity: item.quantity ?? 1,
-        unit: item.unit ?? null,
-        checked: item.checked ?? false,
-        notes: item.notes ?? null,
-        order: nextOrder(list.items),
-        shoppingListId: listId,
-        label: item.label ?? null,
-        food: item.food ?? null,
-        source: "integration" as const,
-        integrationId,
-      };
-      syncDemoIntegrationShoppingLists(
-        integrationId,
-        lists.map((entry) => {
-          if (entry.id !== listId)
-            return entry;
-          const items = [...entry.items, created];
-          return { ...entry, items, _count: { items: items.length }, updatedAt: new Date() };
-        }),
-      );
-      return created;
-    },
-    updateShoppingListItem,
-    async toggleItem(itemId: string, checked: boolean) {
-      return updateShoppingListItem(itemId, { checked });
-    },
-    async deleteShoppingListItems(ids: string[]) {
-      const idSet = new Set(ids);
-      syncDemoIntegrationShoppingLists(
-        integrationId,
-        getDemoShoppingLists(integrationId).map((list) => {
-          const items = list.items.filter(item => !idSet.has(item.id));
-          if (items.length === list.items.length)
-            return list;
-          return { ...list, items, _count: { items: items.length }, updatedAt: new Date() };
-        }),
-      );
     },
     async getMealPlans(startDate?: string, endDate?: string) {
       return getDemoMealPlans(integrationId).filter((entry) => {
@@ -752,56 +656,6 @@ export function createDemoIntegrationService(integrationId: string): Integration
         throw new Error("Recipe not found");
       return recipe;
     },
-    async getShoppingListOptions() {
-      return getDemoShoppingLists(integrationId).map(list => ({ id: list.id, name: list.name }));
-    },
-    async addRecipeToShoppingList(
-      listId: string,
-      recipeId: string,
-      ingredients?: MealRecipeIngredient[],
-    ) {
-      let recipeIngredients = ingredients;
-      if (recipeIngredients === undefined) {
-        const recipe = getDemoRecipe(recipeId);
-        if (!recipe)
-          throw new Error("Recipe not found");
-        recipeIngredients = recipe.ingredients;
-      }
-      if (!recipeIngredients.length)
-        return;
-      const lists = getDemoShoppingLists(integrationId);
-      const list = lists.find(entry => entry.id === listId);
-      if (!list)
-        throw new Error("Shopping list not found");
-      let order = nextOrder(list.items);
-      const created = recipeIngredients.map((ingredient) => {
-        const item = {
-          id: createDemoId("demo-shop-item"),
-          name: ingredient.text,
-          quantity: 1,
-          unit: null,
-          checked: false,
-          notes: ingredient.title,
-          order,
-          shoppingListId: listId,
-          label: null,
-          food: ingredient.text,
-          source: "integration" as const,
-          integrationId,
-        };
-        order += 1;
-        return item;
-      });
-      syncDemoIntegrationShoppingLists(
-        integrationId,
-        lists.map((entry) => {
-          if (entry.id !== listId)
-            return entry;
-          const items = [...entry.items, ...created];
-          return { ...entry, items, _count: { items: items.length }, updatedAt: new Date() };
-        }),
-      );
-    },
   } as IntegrationService;
 }
 
@@ -812,12 +666,12 @@ export function registerDemoIntegrationServices(
   for (const integration of store.value.integrations) {
     if (!integration.enabled)
       continue;
-    if (!integration.types.some(type => type === "meal" || type === "shopping"))
+    if (!integration.types.includes("meal"))
       continue;
     services.set(integration.id, createDemoIntegrationService(integration.id));
   }
 }
 
 export function demoIntegrationUsesFakeService(integration: Integration) {
-  return integration.types.some(type => type === "meal" || type === "shopping");
+  return integration.types.includes("meal");
 }

@@ -17,6 +17,13 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     todoistApiUrl: "https://api.todoist.com/api/v1",
+    todoistOauthUrl: "https://api.todoist.com/oauth",
+    todoistAuthorizeUrl: "https://app.todoist.com/oauth/authorize",
+    // The page in docs/connect, published with GitHub Pages
+    signInRelayUrl: "https://imed-r.github.io/Skylite-UX/connect/",
+    // Optional: the Google app this display signs in through
+    googleClientId: "",
+    googleClientSecret: "",
     public: {
       skyliteVersion: pkg.version,
       nuxtVersion: pkg.devDependencies.nuxt,

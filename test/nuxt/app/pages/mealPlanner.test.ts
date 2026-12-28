@@ -96,8 +96,6 @@ vi.mock("~/composables/useMealPlans", async importOriginal => ({
     searchRecipes: vi.fn().mockResolvedValue([]),
     getRandomRecipe: vi.fn().mockResolvedValue(null),
     getRecipe: vi.fn().mockResolvedValue(recipe),
-    getShoppingListOptions: vi.fn().mockResolvedValue([]),
-    addRecipeToShoppingList: vi.fn(),
   }),
 }));
 

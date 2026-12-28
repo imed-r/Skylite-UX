@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { useStorage } from "@vueuse/core";
 
-import type { ShoppingList, ShoppingListItem, TodoWithOrder } from "~/types/database";
+import type { TodoWithOrder } from "~/types/database";
 
 import { useAlertToast } from "~/composables/useAlertToast";
-import { useShoppingIntegrations } from "~/composables/useShoppingIntegrations";
-import { useShoppingLists } from "~/composables/useShoppingLists";
+import { useShopping } from "~/composables/useShopping";
 import { useTodoColumns } from "~/composables/useTodoColumns";
 import { useTodos } from "~/composables/useTodos";
 import { selectHomeTodos, sortShoppingItems } from "~/lib/home";
@@ -22,18 +21,13 @@ type Row = {
 
 const { todos, toggleTodo, createTodo } = useTodos();
 const { todoColumns } = useTodoColumns();
-const { shoppingLists: nativeLists, updateShoppingListItem, addItemToList } = useShoppingLists();
-const {
-  shoppingLists: integrationLists,
-  toggleItemOptimistically,
-  addItemOptimistically,
-} = useShoppingIntegrations();
+const { items: shoppingItems, updateItem, addItems } = useShopping();
 const { showError } = useAlertToast();
 
 // Each device remembers its own tab.
 const selection = useStorage(
   "skylite-home-lists",
-  { tab: "todos" as Tab, list: "" },
+  { tab: "todos" as Tab },
   undefined,
   { mergeDefaults: true, initOnMounted: true },
 );
@@ -41,13 +35,6 @@ const selection = useStorage(
 const pending = ref<Record<string, boolean>>({});
 const newTitle = ref("");
 const isAdding = ref(false);
-
-const lists = computed(() => [
-  ...[...nativeLists.value].sort((a, b) => (a.order || 0) - (b.order || 0)),
-  ...(integrationLists.value ?? []),
-] as unknown as ShoppingList[]);
-const activeList = computed(() =>
-  lists.value.find(list => list.id === selection.value.list) ?? lists.value[0]);
 
 const currentTodos = computed(() =>
   (todos.value ?? []).map((todo) => {
@@ -57,26 +44,13 @@ const currentTodos = computed(() =>
 
 const homeTodos = computed(() => selectHomeTodos(currentTodos.value, props.now));
 
-function isChecked(item: ShoppingListItem) {
-  return pending.value[item.id] ?? item.checked;
-}
-
-function countOpen(list: ShoppingList) {
-  return (list.items ?? []).filter(item => !isChecked(item)).length;
-}
+const currentShopping = computed(() =>
+  shoppingItems.value.map(item => ({ ...item, checked: pending.value[item.id] ?? item.checked })));
 
 const tabs = computed(() => [
   { id: "todos" as Tab, label: "Tasks", count: homeTodos.value.remaining },
-  { id: "shopping" as Tab, label: "Shopping", count: lists.value.reduce((sum, list) => sum + countOpen(list), 0) },
+  { id: "shopping" as Tab, label: "Shopping", count: currentShopping.value.filter(item => !item.checked).length },
 ]);
-
-const chips = computed(() =>
-  lists.value.map(list => ({
-    id: list.id,
-    label: list.name,
-    count: countOpen(list),
-    active: list.id === activeList.value?.id,
-  })));
 
 const rows = computed<Row[]>(() => {
   if (selection.value.tab === "todos") {
@@ -87,34 +61,20 @@ const rows = computed<Row[]>(() => {
       toggle: done => toggleTodo(todo.id, done),
     }));
   }
-  const list = activeList.value;
-  return sortShoppingItems((list?.items ?? []).map(item => ({ ...item, checked: isChecked(item) })))
-    .map(item => ({
-      id: item.id,
-      title: item.quantity > 1 ? `${item.quantity} ${item.unit ? `${item.unit} ` : "× "}${item.name}` : item.name ?? "",
-      done: item.checked,
-      toggle: done => list?.integrationId
-        ? toggleItemOptimistically(list.integrationId, item.id, done)
-        : updateShoppingListItem(item.id, { checked: done }),
-    }));
+  return sortShoppingItems(currentShopping.value).map(item => ({
+    id: item.id,
+    title: item.quantity > 1 ? `${item.quantity} × ${item.name}` : item.name,
+    done: item.checked,
+    toggle: done => updateItem(item.id, { checked: done }),
+  }));
 });
 
-const addTarget = computed(() =>
-  selection.value.tab === "todos" ? "Tasks" : activeList.value?.name);
-const emptyLabel = computed(() => {
-  if (selection.value.tab === "todos")
-    return "Nothing to do today";
-  return activeList.value ? "Nothing to buy" : "No shopping lists yet";
-});
+const addTarget = computed(() => selection.value.tab === "todos" ? "Tasks" : "Shopping");
+const emptyLabel = computed(() => selection.value.tab === "todos" ? "Nothing to do today" : "Nothing to buy");
 const fullPage = computed(() =>
   selection.value.tab === "todos"
     ? { path: "/toDoLists", label: "Open all tasks" }
-    : { path: "/shoppingLists", label: "Open all shopping lists" });
-
-function selectList(id: string, event: MouseEvent) {
-  selection.value = { ...selection.value, list: id };
-  (event.currentTarget as HTMLElement | null)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-}
+    : { path: "/shoppingLists", label: "Open the shopping list" });
 
 async function handleToggle(row: Row) {
   if (pending.value[row.id] !== undefined)
@@ -153,20 +113,7 @@ async function handleAdd() {
       });
     }
     else {
-      const list = activeList.value!;
-      const item = {
-        name: title,
-        quantity: 1,
-        unit: null,
-        notes: null,
-        checked: false,
-        order: 0,
-        label: null,
-        food: null,
-      };
-      await (list.integrationId
-        ? addItemOptimistically(list.integrationId, list.id, item)
-        : addItemToList(list.id, item));
+      await addItems([title]);
     }
     newTitle.value = "";
   }
@@ -193,7 +140,7 @@ async function handleAdd() {
           type="button"
           class="lists-tab"
           :aria-pressed="selection.tab === tab.id"
-          @click="selection = { ...selection, tab: tab.id }"
+          @click="selection = { tab: tab.id }"
         >
           {{ tab.label }}
           <span v-if="tab.count" class="lists-count">{{ tab.count }}</span>
@@ -206,25 +153,6 @@ async function handleAdd() {
       >
         <UIcon name="i-lucide-pencil" />
       </NuxtLink>
-    </div>
-
-    <div
-      v-if="selection.tab === 'shopping'"
-      class="lists-chips"
-      role="group"
-      aria-label="Choose a store"
-    >
-      <button
-        v-for="chip in chips"
-        :key="chip.id"
-        type="button"
-        class="lists-chip"
-        :aria-pressed="chip.active"
-        @click="selectList(chip.id, $event)"
-      >
-        {{ chip.label }}
-        <span v-if="chip.count" class="lists-chip-count">{{ chip.count }}</span>
-      </button>
     </div>
 
     <div v-if="rows.length" class="lists-rows">
@@ -248,7 +176,6 @@ async function handleAdd() {
     </p>
 
     <form
-      v-if="addTarget"
       class="lists-add"
       @submit.prevent="handleAdd"
     >
@@ -344,35 +271,6 @@ async function handleAdd() {
   border-radius: calc(14 * var(--u));
   color: color-mix(in oklab, #ffffff var(--t-lift), var(--section));
   font-size: calc(30 * var(--u));
-}
-
-.lists-chips {
-  flex: none;
-  display: flex;
-  gap: calc(8 * var(--u));
-  overflow-x: auto;
-}
-
-.lists-chip {
-  flex: none;
-  min-height: calc(48 * var(--u));
-  padding: 0 calc(14 * var(--u));
-  display: flex;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  border-radius: calc(12 * var(--u));
-  background: var(--t-card);
-  font-size: calc(22 * var(--u));
-  white-space: nowrap;
-}
-
-.lists-chip[aria-pressed="true"] {
-  background: var(--section);
-  color: #ffffff;
-}
-
-.lists-chip-count {
-  font-weight: 600;
 }
 
 .lists-rows {
@@ -473,7 +371,6 @@ async function handleAdd() {
 /* Phones: finger-sized targets, and 16px text so iOS does not zoom into the field */
 @media (max-width: 1099px), (max-height: 599px) {
   .lists-tab,
-  .lists-chip,
   .lists-row,
   .lists-add {
     min-height: 44px;

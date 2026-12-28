@@ -90,12 +90,10 @@ export type ShoppingListItem = BaseListItem & {
   integrationId?: string;
 };
 
-export type ShoppingListWithItemsAndCount = Prisma.ShoppingListGetPayload<{
-  include: {
-    items: true;
-    _count: { select: { items: true } };
-  };
-}>;
+/** Something on the family's own list, as opposed to one kept in a recipe app. */
+export type ShoppingItem = Prisma.ShoppingListItemGetPayload<object>;
+
+export type ShoppingListWithItemsAndCount = ShoppingList & { _count: { items: number } };
 
 export type Integration = {
   id: string;

@@ -4,7 +4,7 @@ import { syncTodoist } from "../utils/todoistSync";
 
 const CHECK_INTERVAL_MS = 15_000;
 const AFTER_CHANGE_MS = 400;
-const SYNCED_PATHS = /^\/api\/(?:todos|todo-columns|shopping-lists|shopping-list-items)(?:\/|\?|$)/;
+const SYNCED_PATHS = /^\/api\/(?:todos|todo-columns|shopping)(?:\/|\?|$)/;
 
 export default defineNitroPlugin((nitroApp) => {
   const interval = setInterval(() => void syncTodoist(), CHECK_INTERVAL_MS);
