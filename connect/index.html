@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- skylite-connect -->
+<!--
+  Google and Todoist only send people back to a secure public address, and a wall display at home
+  has none. This page passes the answer on to the display named in "state". It runs entirely in the
+  browser, stores nothing, and only ever forwards to an address inside a home network. The answer
+  is useless to anyone else: the display checks it and holds the other half of the key.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Connecting your wall display</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 1.125rem/1.5 system-ui, sans-serif; background: #f4f6f5; color: #14282b; }
+    main { max-width: 26rem; padding: 1.5rem; text-align: center; }
+    a { display: inline-block; margin-top: 1rem; padding: .75rem 1.5rem; border-radius: .5rem; background: #2a6a70; color: #fff; text-decoration: none; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Almost done</h1>
+    <p id="text">Taking you back to your wall display. Your phone needs to be on the same WiFi.</p>
+    <a id="next" hidden>Continue</a>
+  </main>
+  <script>
+    (function () {
+      var PATHS = ["/api/todoist/callback", "/api/integrations/google_calendar/callback"];
+      var HOME = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+\.local)$/;
+      var query = new URLSearchParams(location.search);
+      var target;
+      try {
+        target = new URL(JSON.parse(query.get("state")).returnTo);
+      } catch (error) {}
+      if (!target || target.protocol !== "http:" || !HOME.test(target.hostname) || PATHS.indexOf(target.pathname) < 0) {
+        document.getElementById("title").textContent = "Nothing to connect";
+        document.getElementById("text").textContent = "Open Settings on your wall display and scan the code there.";
+        return;
+      }
+      var next = new URL(target.pathname, target.origin);
+      ["code", "state", "error"].forEach(function (key) {
+        if (query.has(key)) next.searchParams.set(key, query.get(key));
+      });
+      var link = document.getElementById("next");
+      link.href = next.href;
+      link.hidden = false;
+      location.replace(next.href);
+    })();
+  </script>
+</body>
+</html>
