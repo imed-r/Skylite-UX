@@ -208,7 +208,7 @@ async function handleAdd() {
   display: flex;
   flex-direction: column;
   gap: calc(12 * var(--u));
-  background: color-mix(in oklab, var(--section) 17%, var(--t-card));
+  background: color-mix(in oklab, var(--section) 22%, var(--t-paper));
   border-radius: calc(24 * var(--u));
   box-shadow: 0 calc(3 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 0.18);
 }

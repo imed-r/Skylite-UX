@@ -48,7 +48,7 @@ watch(
 
 <template>
   <nav
-    class="dock fixed inset-x-0 bottom-0 h-[calc(var(--dock-height)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-default border-t border-default flex items-stretch justify-center px-1 sm:px-2 z-50 transition-transform duration-300"
+    class="dock fixed inset-x-0 bottom-0 h-[calc(var(--dock-height)+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] bg-(--t-nav) flex items-stretch justify-center px-1 sm:px-2 z-50 transition-transform duration-300"
     :class="isDockHidden ? 'translate-y-full' : 'translate-y-0'"
     aria-label="Main navigation"
   >

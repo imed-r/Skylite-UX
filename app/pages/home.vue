@@ -632,7 +632,7 @@ useIntervalFn(() => refreshWeather(), 10 * 60_000);
 
 .home-card {
   padding: calc(22 * var(--u)) calc(26 * var(--u));
-  background: color-mix(in oklab, var(--section) 17%, var(--t-card));
+  background: color-mix(in oklab, var(--section) 22%, var(--t-paper));
   border-radius: calc(24 * var(--u));
   box-shadow: 0 calc(3 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 0.18);
 }
@@ -894,7 +894,7 @@ useIntervalFn(() => refreshWeather(), 10 * 60_000);
   --section: var(--t-dinner);
   padding: calc(28 * var(--u));
   display: flex;
-  background: color-mix(in oklab, var(--section) 38%, var(--t-card));
+  background: color-mix(in oklab, var(--section) 38%, var(--t-paper));
   text-align: left;
 }
 

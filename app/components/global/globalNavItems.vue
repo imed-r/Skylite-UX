@@ -27,18 +27,18 @@ const route = useRoute();
   justify-content: center;
   gap: 2px;
   border-radius: calc(var(--nav-size) * 0.16);
-  color: var(--t-ink);
+  color: var(--t-on-nav);
   cursor: pointer;
 }
 
 .nav-item:focus-visible {
-  outline: 3px solid var(--t-accent);
+  outline: 3px solid var(--t-on-nav);
   outline-offset: -3px;
 }
 
 .nav-item.is-active {
-  background: var(--t-accent);
-  color: var(--t-on-accent);
+  background: var(--t-nav-active);
+  color: var(--t-on-nav-active);
 }
 
 .nav-icon {

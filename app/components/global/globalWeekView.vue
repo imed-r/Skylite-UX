@@ -95,7 +95,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
         :class="[
           isColumns ? 'flex-col' : 'flex-row',
           isFitted ? 'min-h-0' : 'min-h-20',
-          isToday(day) ? 'bg-info/10' : 'bg-muted/25',
+          isToday(day) ? 'bg-elevated' : 'bg-muted/25',
         ]"
       >
         <div

@@ -191,7 +191,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
           :class="{
             'bg-muted/25 text-muted': !isCurrentMonth && !isPastDay(day),
             'bg-accented/60': isPastDay(day),
-            'bg-info/10': isToday(day),
+            'bg-elevated': isToday(day),
           }"
         >
           <div class="flex justify-end items-center gap-1 p-0.5">

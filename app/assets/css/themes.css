@@ -1,6 +1,7 @@
 /*
  * Display themes. A palette sets ten colors; everything else is mixed from them,
- * so a theme needs no other code. To add one: a palette here, an entry in
+ * so a theme needs no other code. Pages are tinted with the glow, or with --t-wash
+ * where a theme has two main colors. To add one: a palette here, an entry in
  * lib/themes.ts, and pictures in public/art/themes and public/art/motifs.
  */
 [data-theme="peacock"] {
@@ -121,6 +122,7 @@
   --t-deep: #1c2a16;
   --t-accent: #a33e38;
   --t-glow: #f3a79f;
+  --t-wash: #b5dba0;
   --t-weather: #4b768c;
   --t-agenda: #4f7440;
   --t-tasks: #4f7440;
@@ -149,6 +151,7 @@
   --t-deep: #12282e;
   --t-accent: #b04c4a;
   --t-glow: #f7b0a6;
+  --t-wash: #8fd3da;
   --t-weather: #37719a;
   --t-agenda: #267079;
   --t-tasks: #4a7656;
@@ -317,6 +320,7 @@
   --t-deep: #10162c;
   --t-accent: #46548c;
   --t-glow: #dcc27a;
+  --t-wash: #b4c0f0;
   --t-weather: #46648f;
   --t-agenda: #46548c;
   --t-tasks: #5b6780;
@@ -373,6 +377,7 @@
   --t-deep: #1a1322;
   --t-accent: #a4531a;
   --t-glow: #f7a55a;
+  --t-wash: #cdb5ee;
   --t-weather: #5b6086;
   --t-agenda: #7a4a8c;
   --t-tasks: #5e6b3a;
@@ -401,6 +406,7 @@
   --t-deep: #10261b;
   --t-accent: #a23a3c;
   --t-glow: #f0a29c;
+  --t-wash: #a3d8bb;
   --t-weather: #48708a;
   --t-agenda: #2f6b4c;
   --t-tasks: #2f6b4c;
@@ -410,11 +416,17 @@
 }
 
 [data-theme] {
-  --t-card: color-mix(in oklab, var(--t-bg) 5%, #ffffff);
-  --t-tint: color-mix(in oklab, var(--t-bg) 16%, #ffffff);
-  --t-line: color-mix(in oklab, var(--t-bg) 38%, #ffffff);
+  --t-card: color-mix(in oklab, var(--t-wash, var(--t-glow)) 26%, #ffffff);
+  --t-tint: color-mix(in oklab, var(--t-wash, var(--t-glow)) 48%, #ffffff);
+  --t-line: color-mix(in oklab, var(--t-accent) 40%, var(--t-card));
+  /* Under section colors, which turn gray on a tint of another color */
+  --t-paper: #ffffff;
   --t-ink: var(--t-deep);
-  --t-soft: color-mix(in oklab, var(--t-deep) 72%, #ffffff);
+  --t-soft: color-mix(in oklab, var(--t-deep) 80%, #ffffff);
+  --t-nav: var(--t-accent);
+  --t-on-nav: #ffffff;
+  --t-nav-active: var(--t-card);
+  --t-on-nav-active: var(--t-ink);
   --t-on-accent: #ffffff;
   /* How far section colors are lightened when used for icons and lines */
   --t-lift: 0%;
@@ -424,12 +436,16 @@
 .dark[data-theme],
 .dark [data-theme] {
   --t-bg: color-mix(in oklab, var(--t-deep) 82%, #000000);
-  --t-motif: color-mix(in oklab, var(--t-deep) 88%, #ffffff);
-  --t-card: color-mix(in oklab, var(--t-deep) 92%, #ffffff);
-  --t-tint: color-mix(in oklab, var(--t-deep) 80%, #ffffff);
-  --t-line: color-mix(in oklab, var(--t-deep) 66%, #ffffff);
+  --t-motif: color-mix(in oklab, var(--t-deep) 74%, var(--t-wash, var(--t-glow)));
+  --t-card: color-mix(in oklab, var(--t-deep) 84%, var(--t-wash, var(--t-glow)));
+  --t-tint: color-mix(in oklab, var(--t-deep) 70%, var(--t-wash, var(--t-glow)));
+  --t-line: color-mix(in oklab, var(--t-deep) 54%, var(--t-wash, var(--t-glow)));
+  --t-paper: color-mix(in oklab, var(--t-deep) 90%, #ffffff);
   --t-ink: #f4f7f7;
-  --t-soft: color-mix(in oklab, var(--t-deep) 26%, #ffffff);
+  --t-soft: color-mix(in oklab, var(--t-wash, var(--t-glow)) 35%, #ffffff);
+  --t-nav: color-mix(in oklab, var(--t-deep) 74%, var(--t-wash, var(--t-glow)));
+  --t-nav-active: var(--t-accent);
+  --t-on-nav-active: var(--t-on-accent);
   --t-accent: var(--t-glow);
   --t-on-accent: var(--t-deep);
   --t-lift: 45%;

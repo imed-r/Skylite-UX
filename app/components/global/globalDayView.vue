@@ -121,7 +121,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
                     && !isToday(day)
                     && !isSelectedDate(day),
                   'bg-primary text-inverted font-semibold': isSelectedDate(day),
-                  'bg-info/10 text-info font-medium':
+                  'bg-elevated text-highlighted font-medium':
                     isToday(day) && !isSelectedDate(day),
                 }"
                 @click="handleDateSelect(day)"
@@ -141,7 +141,7 @@ function handleEventClick(event: CalendarEvent, e: MouseEvent) {
                   && !isToday(day)
                   && !isSelectedDate(day),
                 'bg-primary text-inverted font-semibold': isSelectedDate(day),
-                'bg-info/10 text-info font-medium':
+                'bg-elevated text-highlighted font-medium':
                   isToday(day) && !isSelectedDate(day),
               }"
               @click="handleDateSelect(day)"

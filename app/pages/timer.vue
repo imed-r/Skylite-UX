@@ -195,7 +195,6 @@ async function handleStart() {
 }
 
 .timer-card {
-  --section: var(--t-agenda);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -235,7 +234,6 @@ async function handleStart() {
 }
 
 .timer-setup {
-  --section: var(--t-weather);
   display: flex;
   flex-direction: column;
   gap: calc(22 * var(--s));

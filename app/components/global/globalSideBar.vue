@@ -4,7 +4,7 @@ import GlobalNavItems from "~/components/global/globalNavItems.vue";
 
 <template>
   <nav
-    class="sidebar fixed inset-y-0 left-0 h-dvh w-[calc(var(--sidebar-width)+env(safe-area-inset-left))] pl-[env(safe-area-inset-left)] bg-default border-r border-default flex flex-col items-stretch py-2 z-50"
+    class="sidebar fixed inset-y-0 left-0 h-dvh w-[calc(var(--sidebar-width)+env(safe-area-inset-left))] pl-[env(safe-area-inset-left)] bg-(--t-nav) flex flex-col items-stretch py-2 z-50"
     aria-label="Main navigation"
   >
     <GlobalNavItems />

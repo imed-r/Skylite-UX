@@ -15,10 +15,9 @@
 }
 
 .fam-box {
-  --section: var(--t-chores);
   padding: calc(18 * var(--s));
   border-radius: calc(18 * var(--s));
-  background: color-mix(in oklab, var(--section) 14%, var(--t-card));
+  background: color-mix(in oklab, var(--t-tint) 60%, var(--t-card));
   box-shadow: 0 calc(2 * var(--s)) calc(10 * var(--s)) rgb(0 0 0 / 0.16);
 }
 
