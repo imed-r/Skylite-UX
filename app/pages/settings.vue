@@ -25,6 +25,7 @@ import ThemeGrid from "~/components/family/themeGrid.vue";
 import SettingsIntegrationDialog from "~/components/settings/settingsIntegrationDialog.vue";
 import SettingsResetCard from "~/components/settings/settingsResetCard.vue";
 import SettingsTodoistCard from "~/components/settings/settingsTodoistCard.vue";
+import SettingsUpdateCard from "~/components/settings/settingsUpdateCard.vue";
 import SettingsUserDialog from "~/components/settings/settingsUserDialog.vue";
 import SettingsWifiCard from "~/components/settings/settingsWifiCard.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
@@ -1128,6 +1129,8 @@ function getServiceLabel(integration: Integration): string {
             </div>
           </div>
         </div>
+
+        <SettingsUpdateCard :class="{ 'col-span-2': isWideLandscape }" />
 
         <SettingsResetCard :class="{ 'col-span-2': isWideLandscape }" />
 

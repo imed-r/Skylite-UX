@@ -5,7 +5,7 @@ Files that run on the wall display itself, outside the Skylite container.
 `skylite-wifi` lets **Settings → WiFi** change the network. It needs netplan with networkd and wpa_supplicant (as on Armbian), and the kiosk browser must open Skylite at `http://localhost:3000`. It listens on `127.0.0.1:3010` only, so phones and other devices cannot change the WiFi. If a new network does not work, the previous one is put back.
 
 ```sh
-install -m 755 skylite-wifi skylite-reset /usr/local/bin/
+install -m 755 skylite-wifi skylite-reset skylite-update /usr/local/bin/
 install -m 644 skylite-wifi.service /etc/systemd/system/
 systemctl enable --now skylite-wifi
 ```
@@ -13,6 +13,12 @@ systemctl enable --now skylite-wifi
 It replaces `/etc/netplan/20-wifi.yaml`; set `WIFI_CONFIG` or `WIFI_INTERFACE` in the service to use another file or adapter. Remove the network from any other netplan file first.
 
 `skylite-reset` does the work behind **Settings → Factory reset**, and only the wall display can start it. It erases the database, the backups in `/var/backups/skylite`, the kiosk browser's profile and, if asked, the WiFi. It keeps the client ID and secret of the Google app, so the next family can sign in without making one. It expects the Compose project in `/opt/skylite`; the variables at the top of the script change that.
+
+## Updates
+
+`skylite-update` does the work behind **Settings → Updates**. It installs the newest GitHub release: the app as a container image, and these helpers. The app is stopped and its database copied first. If the new version does not answer, or the power goes out halfway, the earlier version comes back with that copy.
+
+To make a release, publish one on GitHub with a new tag such as `v1.2.0` on the `dev` branch and describe what is new; the family reads that text in Settings. GitHub then runs all checks and builds the image, and displays offer the update once that is finished. Pushing to `dev` alone never reaches a display. The image `ghcr.io/imed-r/skylite-ux` must be public. It runs on 64-bit ARM boards and on ordinary PCs.
 
 ## Connecting from a phone
 

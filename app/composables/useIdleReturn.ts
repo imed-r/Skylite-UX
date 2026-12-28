@@ -1,5 +1,6 @@
 import { useEventListener, useIntervalFn } from "@vueuse/core";
 
+import { useIsUpdating } from "~/lib/wallHelper";
 import { DEFAULT_IDLE_MINUTES } from "~/types/ui";
 
 const CHECK_MS = 5000;
@@ -17,6 +18,7 @@ export function useIdleReturn() {
   const route = useRoute();
   const { preferences } = useClientPreferences();
   const { data: timers } = useNuxtData<unknown[]>("timers");
+  const isUpdating = useIsUpdating();
   let lastActive = Date.now();
   let isIdle = false;
 
@@ -26,9 +28,9 @@ export function useIdleReturn() {
   }
 
   // Drawings stay up, a child racing the clock needs to keep seeing it, and signing in on a
-  // phone means switching between apps.
+  // phone means switching between apps. Pages can't be opened in the middle of an update.
   function isStaying() {
-    return route.path === "/draw" || route.path.startsWith("/connect/") || (route.path === "/timer" && !!timers.value?.length);
+    return isUpdating.value || route.path === "/draw" || route.path.startsWith("/connect/") || (route.path === "/timer" && !!timers.value?.length);
   }
 
   function check() {

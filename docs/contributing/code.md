@@ -435,19 +435,17 @@ The project uses calendar versioning per [CalVer](https://calver.org). Format: `
 
 ### Bump rules
 
-Use these rules to choose the next release tag:
+Release tags look like `v1.2.3`:
 
-- Same year + month → micro increments (e.g. 2026.2.3 → 2026.2.4)
-- Same year, different month → year.month.0 (e.g. 2026.2.3 → 2026.3.0)
-- New year → year.1.0 (e.g. 2026.12.1 → 2027.1.0)
+- Fixes only → `v1.2.4`
+- Something new → `v1.3.0`
 
 ### Release process
 
-1. Publish a GitHub release tagged `YYYY.M.MICRO` (or `YYYY.M.MICRObN` for a pre-release).
-2. The `Release images` workflow (`.github/workflows/docker_prod_image.yaml`) sets the version from the tag, then builds and pushes the Docker and HA app images.
-3. Once both images are pushed, the workflow commits the version bump to `main` and `dev`. It authenticates as the release GitHub App (`RELEASE_APP_ID` variable, `RELEASE_APP_PRIVATE_KEY` secret) to bypass the branch ruleset.
+1. Publish a GitHub release on `dev` with a new tag. Its text is shown in Settings on wall displays, so write it for the family.
+2. The `Release` workflow (`.github/workflows/release.yaml`) sets the version from the tag, runs all checks, builds the image and attaches the update that wall displays install.
 
-Never edit the version in `package.json`, `package-lock.json`, or `ha-app/config.yaml` by hand. For why this matters to the HA app, see [Contributing: Home Assistant app]({{ '/contributing/haos/' | relative_url }}).
+Never edit the version in `package.json` or `package-lock.json` by hand.
 
 ## Building
 
@@ -481,7 +479,7 @@ The dev container includes the [Docker Outside of Docker](https://github.com/dev
 # Login to Docker Hub (required for base image authentication)
 docker login
 
-# Build Docker image (uses dhi.io/node:26, same as production)
+# Build Docker image (uses node:26-trixie-slim, same as production)
 docker build -t skylite-ux .
 
 # Create a network

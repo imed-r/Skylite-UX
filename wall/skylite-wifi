@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Lets the wall display's own browser choose the WiFi network and start a factory reset.
+"""Lets the wall display's own browser choose the WiFi network, install updates and start a factory reset.
 
 Skylite has no login, so this listens on the loopback address only and answers only the page the
 kiosk shows. Nothing else on the network can reach it. A network that does not work is undone.
@@ -21,9 +21,14 @@ BACKUP = CONFIG + ".previous"  # not read by netplan, which only takes *.yaml
 REPLIES = os.environ.get("RUNTIME_DIRECTORY", "/run")  # wpa_supplicant cannot see a private /tmp
 JOIN_SECONDS = 40
 RESET = "/usr/local/bin/skylite-reset"
+UPDATE = "/usr/local/bin/skylite-update"
+UPDATE_STATE = "/run/skylite-update.json"
+UPDATE_JOURNAL = "/var/lib/skylite/updating.json"
+CHECK_SECONDS = 600
 
 busy = threading.Lock()
 result = {"state": "idle", "network": None, "message": None}
+last_check = {"at": None, "found": None}
 
 
 class Problem(Exception):
@@ -171,6 +176,46 @@ def restore():
     restart_wifi()
 
 
+def is_running(unit):
+    return subprocess.run(["systemctl", "is-active", "--quiet", unit], timeout=60).returncode == 0
+
+
+def require_quiet():
+    """WiFi changes, updates and a reset would break each other."""
+    if result["state"] == "connecting":
+        raise Problem("Still connecting to WiFi. Please try again in a minute.")
+    if is_running("skylite-update"):
+        raise Problem("An update is being installed. Please try again when it is done.")
+    if is_running("skylite-reset"):
+        raise Problem("This display is being reset.")
+
+
+def start_update(action="--install"):
+    run("systemd-run", "--unit=skylite-update", "--collect", "-p", "After=docker.service", UPDATE, action, check=True)
+
+
+def update_status(is_fresh):
+    """What is installed, what is available, and how an update is going."""
+    try:
+        with open(UPDATE_STATE) as file:
+            now = json.load(file)
+    except (OSError, ValueError):
+        now = {"state": "idle", "message": None, "version": None}
+    if now["state"] in ("downloading", "installing", "restoring"):
+        if is_running("skylite-update"):
+            return {"current": None, "available": None, **now}
+        now.update(state="failed", message="The update didn't finish. Please try again.")
+    is_old = last_check["at"] is None or time.monotonic() - last_check["at"] > CHECK_SECONDS
+    if is_fresh or is_old:
+        try:
+            last_check.update(at=time.monotonic(), found=json.loads(run(UPDATE, "--check", check=True)))
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+            last_check.update(at=None, found=None)
+    if not last_check["found"]:
+        return {"current": None, "available": None, **now, "isChecked": False}
+    return {**last_check["found"], **now, "isChecked": True}
+
+
 def start_reset(body):
     if body.get("confirm") != "erase":
         raise Problem("Not understood.")
@@ -251,6 +296,8 @@ class Handler(BaseHTTPRequestHandler):
             # wpa_cli hangs while WiFi restarts, and would then answer with old news
             settled = now["state"] != "connecting"
             self.reply(200, {"current": link() if settled else None, "address": home_address() if settled else None, **now})
+        elif self.path in ("/update", "/update?fresh"):
+            self.reply(200, update_status(self.path.endswith("fresh")))
         elif self.path == "/networks":
             if result["state"] == "connecting":
                 self.reply(409, {"message": "Still connecting."})
@@ -264,16 +311,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length") or 0)
-            if self.path not in ("/connect", "/reset") or not 0 < length < 2000:
+            if self.path not in ("/connect", "/reset", "/update") or not 0 < length < 2000:
                 raise Problem("Not understood.")
             body = json.loads(self.rfile.read(length))
             if self.headers.get_content_type() != "application/json" or not isinstance(body, dict):
                 raise Problem("Not understood.")
+            require_quiet()
             if self.path == "/reset":
-                if result["state"] == "connecting":
-                    raise Problem("Still connecting to WiFi. Please try again in a minute.")
                 start_reset(body)
                 return self.reply(202, {"state": "erasing"})
+            if self.path == "/update":
+                try:
+                    start_update()
+                except (OSError, RuntimeError):
+                    raise Problem("The update could not be started. Please try again.") from None
+                return self.reply(202, {"state": "downloading"})
             name, password, hidden = validate(body)
         except Problem as error:
             return self.reply(400, {"message": str(error)})
@@ -289,4 +341,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if os.path.exists(BACKUP):  # the power went out in the middle of a change
         restore()
+    if os.path.exists(UPDATE_JOURNAL) and not is_running("skylite-update"):
+        start_update("--recover")
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

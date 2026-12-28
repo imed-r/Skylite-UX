@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build stage
-FROM --platform=$BUILDPLATFORM dhi.io/node:26-debian13-dev AS builder
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS builder
 
 # Set working directory
 WORKDIR /app
@@ -11,7 +11,7 @@ COPY package*.json ./
 COPY prisma ./prisma/
 
 # Install system dependencies and npm packages
-RUN apt-get update -y && apt-get install -y openssl && \
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && \
     npm ci && \
     rm -rf /var/lib/apt/lists/*
 
@@ -25,7 +25,7 @@ RUN npx prisma generate
 RUN npx nuxt prepare && npm run build
 
 # Production stage
-FROM dhi.io/node:26-debian13-dev AS production
+FROM node:26-trixie-slim AS production
 
 # Set environment variables
 ENV NODE_ENV=production
@@ -41,9 +41,10 @@ COPY prisma ./prisma/
 COPY package-lock.json ./package-lock.json
 
 # Install system dependencies and Prisma CLI
-RUN apt-get update -y && apt-get install -y openssl && \
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates && \
     PRISMA_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version") && \
     npm install -g prisma@${PRISMA_VERSION} && \
+    npm cache clean --force && \
     rm package-lock.json && \
     rm -rf /var/lib/apt/lists/*
 

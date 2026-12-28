@@ -1,0 +1,83 @@
+# Makes a version that wall displays offer under Settings, Updates. Start it by publishing a
+# release on GitHub with a new tag such as v1.2.0, or by pushing such a tag. Displays only see the
+# release once update.json is attached, which is the very last step.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  IMAGE: ghcr.io/imed-r/skylite-ux
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yaml
+
+  image:
+    needs: checks
+    runs-on: ubuntu-24.04-arm # most displays are ARM boards, so that part builds at full speed
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set the version
+        run: npm version --no-git-tag-version --allow-same-version --ignore-scripts "${GITHUB_REF_NAME#v}"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64,linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Attach the update
+        run: |
+          tar -czf helpers.tar.gz -C wall skylite-wifi skylite-reset skylite-update skylite-wifi.service
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+            git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME" | sed '/^-----BEGIN/,$d' > notes.txt
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "$GITHUB_REF_NAME" --notes-file notes.txt
+          fi
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --arg image "$IMAGE@$DIGEST" \
+            --arg helpers "$(sha256sum helpers.tar.gz | cut -d' ' -f1)" \
+            --arg notes "$(gh release view "$GITHUB_REF_NAME" --json body --jq .body | tr -d '\r')" \
+            '{$version, $image, $helpers, $notes}' > update.json
+          cat update.json
+          gh release upload "$GITHUB_REF_NAME" helpers.tar.gz --clobber
+          gh release upload "$GITHUB_REF_NAME" update.json --clobber

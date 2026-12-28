@@ -17,3 +17,22 @@ export function isOnWall() {
 export function getWallStatus() {
   return $fetch<WallStatus>(`${WALL_HELPER}/status`, { timeout: 8000 });
 }
+
+export type UpdateStatus = {
+  current: string | null;
+  available: { version: string; notes: string } | null;
+  state: "idle" | "downloading" | "installing" | "restoring" | "done" | "failed";
+  message: string | null;
+  version: string | null;
+  /** Whether GitHub could be asked; missing while an update runs */
+  isChecked?: boolean;
+};
+
+export function getUpdateStatus(isFresh = false) {
+  return $fetch<UpdateStatus>(`${WALL_HELPER}/update${isFresh ? "?fresh" : ""}`, { timeout: 45_000 });
+}
+
+/** True while an update runs, so the screen stays on its progress. */
+export function useIsUpdating() {
+  return useState("is-updating", () => false);
+}

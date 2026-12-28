@@ -17,6 +17,12 @@ node_modules
 # Documentation
 docs
 
+# Runs outside the container
+wall
+
+# Tests
+test
+
 # Logs
 logs
 *.log

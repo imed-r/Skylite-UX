@@ -37,6 +37,7 @@ google_app=$(sql -c "
 systemctl stop "$KIOSK_UNIT"
 docker compose stop "$APP_SERVICE" || exit 1
 sql -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' || exit 1
+sql -c 'DROP DATABASE IF EXISTS skylite_before' # left behind only by an update that was cut short
 rm -f "$BACKUP_DIR"/*.sql.gz
 # Settings this screen remembers, its cookies and its history
 rm -rf "$KIOSK_HOME/.config/chromium" "$KIOSK_HOME/.cache/chromium"

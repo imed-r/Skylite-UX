@@ -1,0 +1,371 @@
+#!/usr/bin/python3
+"""Updates the wall display to the newest GitHub release.
+
+  skylite-update --check     prints the installed version and a newer one, if there is one
+  skylite-update --install   installs it; started by skylite-wifi when someone taps Update now
+  skylite-update --recover   undoes an update that a power cut interrupted
+
+Before anything changes, the app is stopped and its database copied. If the new version does not
+answer, the old one comes back with that copy, so nobody has to repair anything.
+"""
+import fcntl
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.error
+import urllib.request
+
+RELEASE = os.environ.get("UPDATE_URL", "https://github.com/imed-r/Skylite-UX/releases/latest/download")
+IMAGE = r"ghcr\.io/imed-r/skylite-ux@sha256:[0-9a-f]{64}"
+OWN_IMAGES = ("ghcr.io/imed-r/skylite-ux", "skylite-ux-fork")
+COMPOSE_DIR = os.environ.get("COMPOSE_DIR", "/opt/skylite")
+COMPOSE = os.path.join(COMPOSE_DIR, "docker-compose.yml")
+APP = os.environ.get("APP_SERVICE", "skylite-ux")
+DATABASE = os.environ.get("DB_SERVICE", "skylite-ux-db")
+APP_URL = os.environ.get("APP_URL", "http://localhost:3000")
+BACKUPS = os.environ.get("BACKUP_DIR", "/var/backups/skylite")
+KIOSK = os.environ.get("KIOSK_UNIT", "skylite-kiosk")
+DATA = os.environ.get("DATA_DIR", "/var/lib/skylite")
+STATE = os.environ.get("STATE_FILE", "/run/skylite-update.json")
+ROOT = os.environ.get("INSTALL_ROOT", "/")
+INSTALLED = os.path.join(DATA, "installed.json")
+JOURNAL = os.path.join(DATA, "updating.json")
+HELPER_URL = "http://127.0.0.1:3010/status"
+HELPERS = {
+    "skylite-wifi": ("usr/local/bin/skylite-wifi", 0o755),
+    "skylite-reset": ("usr/local/bin/skylite-reset", 0o755),
+    "skylite-update": ("usr/local/bin/skylite-update", 0o755),
+    "skylite-wifi.service": ("etc/systemd/system/skylite-wifi.service", 0o644),
+}
+NEEDED_BYTES = 1_500_000_000
+START_SECONDS = 240
+
+
+class Problem(Exception):
+    """A message that can be shown on the screen."""
+
+
+def run(*command, timeout=300, **options):
+    return subprocess.run(command, check=True, timeout=timeout, capture_output=True, **options).stdout
+
+
+def compose(*command, **options):
+    return run("docker", "compose", *command, cwd=COMPOSE_DIR, **options)
+
+
+def sql(statement, database="postgres"):
+    return compose("exec", "-T", DATABASE, "psql", "-v", "ON_ERROR_STOP=1", "-U", "skylite",
+                   "-d", database, "-qtAc", statement).decode().strip()
+
+
+def write(path, data, mode=0o600):
+    """Either the old or the new file is there, even if the power goes out."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".new"
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(descriptor, "wb") as file:
+        file.write(data if isinstance(data, bytes) else data.encode())
+        file.flush()
+        os.fsync(file.fileno())
+    os.chmod(temporary, mode)
+    os.replace(temporary, path)
+
+
+def read_json(path):
+    try:
+        with open(path) as file:
+            return json.load(file)
+    except (OSError, ValueError):
+        return {}
+
+
+def report(state, message=None, version=None):
+    print(state, message or "", flush=True)
+    write(STATE, json.dumps({"state": state, "message": message, "version": version}), 0o644)
+
+
+def download(name, limit):
+    with urllib.request.urlopen(f"{RELEASE}/{name}", timeout=30) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"{name} is too large")
+    return data
+
+
+def number(version):
+    return tuple(int(part) for part in version.split(".")) if version else ()
+
+
+def read_release(text):
+    release = json.loads(text)
+    if (not re.fullmatch(r"\d+\.\d+\.\d+", release["version"])
+            or not re.fullmatch(IMAGE, release["image"])
+            or not re.fullmatch(r"[0-9a-f]{64}", release["helpers"])):
+        raise ValueError("not a valid release")
+    return release
+
+
+def find_release():
+    """The newest release, or nothing while there is none."""
+    try:
+        return read_release(download("update.json", 100_000))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def check():
+    current = read_json(INSTALLED).get("version")
+    release = find_release()
+    is_newer = release and number(release["version"]) > number(current)
+    return {
+        "current": current,
+        "available": {"version": release["version"], "notes": str(release.get("notes") or "")[:2000]} if is_newer else None,
+    }
+
+
+def read_helpers(data, digest):
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("helpers do not match the release")
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        for member in archive.getmembers():
+            if member.name in HELPERS and member.isfile():
+                files[member.name] = archive.extractfile(member).read()
+    if files.keys() != HELPERS.keys():
+        raise ValueError("helpers are incomplete")
+    for name in ("skylite-wifi", "skylite-update"):
+        compile(files[name], name, "exec")
+    return files
+
+
+def with_image(text, image):
+    """Changes the image of the app and leaves the rest of the file alone."""
+    names = "|".join(re.escape(name) for name in OWN_IMAGES)
+    text, count = re.subn(rf"(?m)^(\s*image:\s*)(?:{names})[:@]\S+\s*?$", rf"\g<1>{image}", text)
+    if count != 1:
+        raise ValueError("the app's image was not found in docker-compose.yml")
+    return text
+
+
+def remove_unused_images():
+    listed = run("docker", "images", "--no-trunc", "--format", "{{.Repository}} {{.ID}}").decode().split("\n")
+    for repository, _, image in (line.partition(" ") for line in listed):
+        if repository in OWN_IMAGES:
+            # Docker refuses to remove the one in use
+            subprocess.run(["docker", "rmi", image], capture_output=True, timeout=300)
+
+
+def pull(image):
+    for attempt in range(3):
+        try:
+            return run("docker", "pull", "-q", image, timeout=3600)
+        except subprocess.SubprocessError:
+            if attempt == 2:
+                raise Problem("The update could not be downloaded. Check the internet connection and try again.") from None
+            time.sleep(10)
+
+
+def is_answering():
+    try:
+        for path in ("/home", "/api/users", "/api/todoist"):
+            with urllib.request.urlopen(APP_URL + path, timeout=10) as response:
+                if response.status != 200:
+                    return False
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def wait_for_app():
+    deadline, steady = time.monotonic() + START_SECONDS, 0
+    while time.monotonic() < deadline:
+        time.sleep(3)
+        steady = steady + 1 if is_answering() else 0
+        if steady == 3:
+            return True
+    return False
+
+
+def back_up():
+    os.makedirs(BACKUPS, mode=0o700, exist_ok=True)
+    dump = compose("exec", "-T", DATABASE, "pg_dump", "-U", "skylite", "skylite")
+    if b"PostgreSQL database dump complete" not in dump[-500:]:
+        raise ValueError("the backup is incomplete")
+    write(os.path.join(BACKUPS, time.strftime("pre-update-%Y-%m-%d-%H%M%S.sql.gz")), gzip.compress(dump))
+    for old in sorted(name for name in os.listdir(BACKUPS) if name.startswith("pre-update-"))[:-3]:
+        os.remove(os.path.join(BACKUPS, old))
+
+
+def write_compose(text):
+    write(COMPOSE, text, os.stat(COMPOSE).st_mode & 0o777)
+
+
+def start_app():
+    compose("up", "-d", "--no-deps", APP)
+
+
+def roll_back(journal):
+    """Safe to repeat, because the power can go out here too."""
+    compose("up", "-d", DATABASE)
+    for _ in range(60):
+        try:
+            sql("SELECT 1")
+            break
+        except subprocess.SubprocessError:
+            time.sleep(2)
+    compose("stop", APP)
+    write_compose(journal["compose"])
+    if sql("SELECT 1 FROM pg_database WHERE datname = 'skylite_before'"):
+        if journal["phase"] == "switching":
+            sql("DROP DATABASE IF EXISTS skylite WITH (FORCE)")
+            sql("ALTER DATABASE skylite_before RENAME TO skylite")
+        else:
+            sql("DROP DATABASE skylite_before WITH (FORCE)")
+    start_app()
+    is_back = wait_for_app()
+    os.remove(JOURNAL)
+    return is_back
+
+
+def place_helpers(files):
+    for name, data in files.items():
+        path, mode = HELPERS[name]
+        write(os.path.join(ROOT, path), data, mode)
+    if ROOT == "/":
+        run("systemctl", "daemon-reload")
+        run("systemctl", "restart", "skylite-wifi")
+
+
+def is_helper_answering():
+    if ROOT != "/":
+        return True
+    request = urllib.request.Request(HELPER_URL, headers={"Origin": "http://localhost:3000"})
+    for _ in range(10):
+        time.sleep(2)
+        try:
+            with urllib.request.urlopen(request, timeout=10):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def install_helpers(files):
+    """The helpers offer the next update, so a broken one must never stay."""
+    before = {}
+    for name in files:
+        try:
+            with open(os.path.join(ROOT, HELPERS[name][0]), "rb") as file:
+                before[name] = file.read()
+        except OSError:
+            pass
+    place_helpers(files)
+    if not is_helper_answering():
+        print("the new helpers do not answer; keeping the old ones", flush=True)
+        place_helpers(before)
+
+
+def restart_screen():
+    subprocess.run(["systemctl", "restart", KIOSK], capture_output=True, timeout=120)
+
+
+def install():
+    report("downloading")
+    try:
+        release = find_release()
+        if not release or number(release["version"]) <= number(read_json(INSTALLED).get("version")):
+            return report("idle")
+        files = read_helpers(download("helpers.tar.gz", 5_000_000), release["helpers"])
+    except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, SyntaxError) as error:
+        print(type(error).__name__, error, flush=True)
+        raise Problem("The update could not be downloaded. Check the internet connection and try again.") from None
+    version = release["version"]
+    report("downloading", version=version)
+    remove_unused_images()
+    if shutil.disk_usage(COMPOSE_DIR).free < NEEDED_BYTES:
+        raise Problem("There is not enough free space on this display for the update.")
+    pull(release["image"])
+
+    report("installing", version=version)
+    with open(COMPOSE) as file:
+        old = file.read()
+    new = with_image(old, release["image"])
+    journal = {"phase": "preparing", "version": version, "compose": old}
+    write(JOURNAL, json.dumps(journal))
+    try:
+        compose("stop", APP)
+        back_up()
+        sql("DROP DATABASE IF EXISTS skylite_before")
+        sql("CREATE DATABASE skylite_before TEMPLATE skylite")
+        journal["phase"] = "switching"
+        write(JOURNAL, json.dumps(journal))
+        write_compose(new)
+        start_app()
+        if not wait_for_app():
+            raise RuntimeError("the new version does not answer")
+    except Exception as error:
+        print(type(error).__name__, error, getattr(error, "stderr", None) or "", flush=True)
+        report("restoring", version=version)
+        is_back = roll_back(journal)
+        restart_screen()
+        raise Problem("The update didn't work, so the earlier version was put back. Nothing was lost."
+                      if is_back else "The update didn't work. Please unplug the display and plug it back in.") from None
+
+    # From here on the new version stays, so nothing below may report a failure
+    os.remove(JOURNAL)
+    write(INSTALLED, json.dumps({"version": version}))
+    for step in (lambda: sql("DROP DATABASE IF EXISTS skylite_before"), lambda: install_helpers(files)):
+        try:
+            step()
+        except (OSError, subprocess.SubprocessError) as error:
+            print(type(error).__name__, error, flush=True)
+    report("done", version=version)
+    restart_screen()
+
+
+def recover():
+    journal = read_json(JOURNAL)
+    if not journal:
+        return
+    report("restoring", version=journal["version"])
+    is_back = roll_back(journal)
+    report("failed", "The update was interrupted, so the earlier version was put back. Nothing was lost."
+           if is_back else "The update was interrupted. Please unplug the display and plug it back in.")
+    restart_screen()
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) == 2 else ""
+    if action == "--check":
+        return print(json.dumps(check()))
+    if action not in ("--install", "--recover"):
+        sys.exit(__doc__)
+    os.makedirs(DATA, exist_ok=True)
+    with open(os.path.join(DATA, "update.lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            sys.exit("already running")
+        try:
+            recover()
+            if action == "--install":
+                install()
+        except Problem as problem:
+            report("failed", str(problem))
+        except Exception as error:
+            print(type(error).__name__, error, getattr(error, "stderr", None) or "", flush=True)
+            report("failed", "The update didn't finish. Please try again.")
+
+
+if __name__ == "__main__":
+    main()
