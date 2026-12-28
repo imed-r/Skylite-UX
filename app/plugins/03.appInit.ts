@@ -38,13 +38,22 @@ if (icalWithDesign.design) {
   icalWithDesign.design.strict = false;
 }
 
-export const integrationServices = new Map<string, IntegrationService>();
+export const integrationServices = shallowReactive(new Map<string, IntegrationService>());
+const startingServices = new Set<string>();
 
 async function startClientIntegrationServices(integrations: Integration[]) {
   const enabledIntegrations = integrations.filter(integration => integration.enabled);
   consola.debug(`AppInit: Found ${enabledIntegrations.length} enabled integrations`);
 
+  const enabledIds = new Set(enabledIntegrations.map(integration => integration.id));
+  for (const id of integrationServices.keys()) {
+    if (!enabledIds.has(id))
+      integrationServices.delete(id);
+  }
+
   for (const integration of enabledIntegrations) {
+    if (integrationServices.has(integration.id) || startingServices.has(integration.id))
+      continue;
     if (integrationNeedsReauth(integration)) {
       consola.debug(`AppInit: Skipping ${formatIntegrationLabel(integration)} until it is re-authorized`);
       continue;
@@ -52,6 +61,7 @@ async function startClientIntegrationServices(integrations: Integration[]) {
 
     consola.debug(`AppInit: Processing integration: ${formatIntegrationLabel(integration)} [${integration.types.join(", ")}]`);
 
+    startingServices.add(integration.id);
     try {
       const service = await createIntegrationService(integration);
       if (!service) {
@@ -65,6 +75,9 @@ async function startClientIntegrationServices(integrations: Integration[]) {
     }
     catch (err) {
       consola.error(`AppInit: Error processing integration ${formatIntegrationLabel(integration)}:`, err);
+    }
+    finally {
+      startingServices.delete(integration.id);
     }
   }
 
@@ -181,7 +194,11 @@ export default defineNuxtPlugin(async () => {
         void startClientIntegrationServices(liveIntegrations);
       }
       else {
-        void startClientIntegrationServices(integrationsResult.data.value);
+        // Also runs when an integration is added on another device, such as a phone
+        watch(integrationsResult.data, (integrations) => {
+          if (integrations)
+            void startClientIntegrationServices(integrations);
+        }, { immediate: true });
       }
     }
   }

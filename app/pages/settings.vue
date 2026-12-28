@@ -60,7 +60,6 @@ const { users, loading, error, createUser, deleteUser, updateUser }
   = useUsers();
 const {
   integrations,
-  servicesInitializing,
   createIntegration,
   updateIntegration,
   deleteIntegration,
@@ -854,18 +853,8 @@ function getServiceLabel(integration: Integration): string {
             </div>
           </div>
 
-          <div v-if="servicesInitializing" class="text-center py-8">
-            <UIcon
-              name="i-lucide-loader-2"
-              class="animate-spin h-8 w-8 mx-auto"
-            />
-            <p class="text-default mt-2">
-              Initializing integration services...
-            </p>
-          </div>
-
           <div
-            v-else-if="integrationList.length === 0"
+            v-if="integrationList.length === 0"
             class="text-center py-8"
           >
             <div class="flex items-center justify-center gap-2 text-default">

@@ -1946,3 +1946,32 @@ describe("cleanUpPhantomUserReferences", () => {
     expect(prisma.integration.update).not.toHaveBeenCalled();
   });
 });
+
+describe("quiet screens", () => {
+  it("keeps a connected screen however long nothing changes, and drops a closed one", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("useRuntimeConfig", () => ({ public: { demo: false } }));
+    try {
+      const prisma = (await import("../../../../app/lib/prisma")).default;
+      vi.mocked(prisma.integration.findMany).mockResolvedValue([]);
+      const { default: plugin, registerClient, unregisterClient, syncManager } = await import("../../../../server/plugins/02.syncManager");
+      await (plugin as unknown as (app: unknown) => Promise<void>)({ hooks: { hook: vi.fn() } });
+
+      const res = { write: vi.fn(), writableEnded: false, destroyed: false };
+      const event = { node: { res } } as unknown as Parameters<typeof registerClient>[0];
+      const before = syncManager.getConnectedClientsCount();
+      registerClient(event);
+      vi.advanceTimersByTime(60 * 60 * 1000);
+      expect(syncManager.getConnectedClientsCount()).toBe(before + 1);
+
+      res.destroyed = true;
+      vi.advanceTimersByTime(60 * 1000);
+      expect(syncManager.getConnectedClientsCount()).toBe(before);
+      unregisterClient(event);
+    }
+    finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});

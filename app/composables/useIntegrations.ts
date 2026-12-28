@@ -41,22 +41,6 @@ export function useIntegrations() {
     return cachedIntegrations.value || [];
   });
 
-  const serviceBackedIntegrations = computed(() =>
-    integrations.value.filter(i => i.enabled && !integrationNeedsReauth(i)),
-  );
-
-  const initialized = computed(() => {
-    if (!integrations.value.length)
-      return false;
-    return serviceBackedIntegrations.value.every(i => integrationServices.has(i.id));
-  });
-
-  const servicesInitializing = computed(() => {
-    if (!integrations.value.length)
-      return false;
-    return serviceBackedIntegrations.value.length > 0 && !initialized.value;
-  });
-
   const getIntegrationLabel = (integrationId: string) => {
     const integration = integrations.value.find(i => i.id === integrationId);
     return integration ? formatIntegrationLabel(integration) : integrationId;
@@ -226,8 +210,6 @@ export function useIntegrations() {
 
   return {
     integrations: readonly(integrations),
-    initialized: readonly(initialized),
-    servicesInitializing: readonly(servicesInitializing),
 
     fetchIntegrations,
     refreshIntegrations,

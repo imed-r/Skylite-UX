@@ -23,6 +23,8 @@ const isOpenPage = computed(() => OPEN_PAGES.has(route.path));
 
 useHead({ htmlAttrs: { "data-theme": theme } });
 useLiveRefresh(["display-theme", "timers"]);
+// Calendars are connected on a phone, and every other screen needs to notice.
+useLiveRefresh(["integrations"], 30_000);
 
 const navOffset = computed(() =>
   navigation.value === "dock" && !isDockAutoHide.value

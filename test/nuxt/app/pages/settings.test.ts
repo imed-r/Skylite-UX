@@ -57,7 +57,6 @@ mockNuxtImport("useUsers", () => () => ({
 
 mockNuxtImport("useIntegrations", () => () => ({
   integrations,
-  servicesInitializing: ref(false),
   createIntegration: vi.fn(),
   updateIntegration: vi.fn(),
   deleteIntegration: vi.fn(),

@@ -205,8 +205,6 @@ function broadcastToClients(event: ServerSyncEvent) {
 
   connectedClients.forEach((client) => {
     try {
-      client.lastActivity = new Date();
-
       client.event.node.res.write(eventData);
     }
     catch (err) {
@@ -495,7 +493,6 @@ async function rememberCatchUp(
 export function registerClient(event: H3Event) {
   const client: ConnectedClient = {
     event,
-    lastActivity: new Date(),
   };
   connectedClients.add(client);
   consola.info(`Sync Manager: New client connected. Total clients: ${connectedClients.size}`);
@@ -579,11 +576,12 @@ export default defineNitroPlugin(async (nitroApp) => {
   consola.debug(`Sync Manager: Registered ${integrationRegistry.size} integration providers for server-side sync`);
 
   setInterval(() => {
-    const now = new Date();
     const disconnectedClients: ConnectedClient[] = [];
 
+    // A quiet stream is still in use: a wall display may wait hours for the next change.
     connectedClients.forEach((client) => {
-      if (now.getTime() - client.lastActivity.getTime() > 5 * 60 * 1000) {
+      const { res } = client.event.node;
+      if (res.writableEnded || res.destroyed) {
         disconnectedClients.push(client);
       }
     });

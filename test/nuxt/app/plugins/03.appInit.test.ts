@@ -119,4 +119,34 @@ describe("03.appInit plugin", () => {
       clearNuxtData();
     }
   });
+
+  it("starts and stops services for integrations changed on another device", async () => {
+    if (import.meta.server)
+      return;
+    let saved: ReturnType<typeof googleIntegration>[] = [];
+    const cleanups = [
+      registerEndpoint("/api/integrations", () => saved),
+      registerEndpoint("/api/integrations/google_calendar/events", () => ({ events: [], calendars: [] })),
+    ];
+
+    try {
+      clearNuxtData();
+      const nuxtApp = useNuxtApp();
+      await nuxtApp.runWithContext(() => appInit(nuxtApp));
+      expect(integrationServices.has("int-phone")).toBe(false);
+
+      saved = [googleIntegration("int-phone", {})];
+      await refreshNuxtData("integrations");
+      await vi.waitFor(() => expect(integrationServices.has("int-phone")).toBe(true));
+
+      saved = [];
+      await refreshNuxtData("integrations");
+      await vi.waitFor(() => expect(integrationServices.has("int-phone")).toBe(false));
+    }
+    finally {
+      cleanups.forEach(cleanup => cleanup());
+      integrationServices.delete("int-phone");
+      clearNuxtData();
+    }
+  });
 });

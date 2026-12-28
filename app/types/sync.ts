@@ -60,10 +60,11 @@ export type ConnectedClient = {
     node: {
       res: {
         write: (data: string) => void;
+        writableEnded: boolean;
+        destroyed: boolean;
       };
     };
   };
-  lastActivity: Date;
 };
 
 export type ServerSyncEvent = {

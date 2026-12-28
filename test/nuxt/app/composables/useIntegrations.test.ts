@@ -144,65 +144,6 @@ describe("useIntegrations", () => {
     });
   });
 
-  describe("initialized", () => {
-    it("should be false when integrations array is empty", () => {
-      integrationsDataRef.value = [];
-      const { initialized } = useIntegrations();
-      expect(initialized.value).toBe(false);
-    });
-
-    it("should be false when enabled integrations exist but services map has no ids", () => {
-      const { initialized } = useIntegrations();
-      expect(initialized.value).toBe(false);
-    });
-
-    it("should be true when all enabled integrations have a service in the map", () => {
-      integrationServicesMap.set("int-1", {});
-      const { initialized } = useIntegrations();
-      expect(initialized.value).toBe(true);
-    });
-
-    it("should be false when one enabled integration has no service", () => {
-      integrationsDataRef.value = [
-        ...mockIntegrations,
-        { ...mockIntegrations[0]!, id: "int-2", enabled: true },
-      ];
-      integrationServicesMap.set("int-1", {});
-      const { initialized } = useIntegrations();
-      expect(initialized.value).toBe(false);
-    });
-
-    it("ignores enabled integrations awaiting re-authorization", () => {
-      integrationsDataRef.value = [
-        ...mockIntegrations,
-        { ...mockIntegrations[0]!, id: "int-reauth", settings: { needsReauth: true } },
-      ];
-      integrationServicesMap.set("int-1", {});
-      const { initialized, servicesInitializing } = useIntegrations();
-      expect(initialized.value).toBe(true);
-      expect(servicesInitializing.value).toBe(false);
-    });
-  });
-
-  describe("servicesInitializing", () => {
-    it("should be false when integrations array is empty", () => {
-      integrationsDataRef.value = [];
-      const { servicesInitializing } = useIntegrations();
-      expect(servicesInitializing.value).toBe(false);
-    });
-
-    it("should be true when enabled integrations exist but not initialized", () => {
-      const { servicesInitializing } = useIntegrations();
-      expect(servicesInitializing.value).toBe(true);
-    });
-
-    it("should be false when initialized", () => {
-      integrationServicesMap.set("int-1", {});
-      const { servicesInitializing } = useIntegrations();
-      expect(servicesInitializing.value).toBe(false);
-    });
-  });
-
   describe("getIntegrationsByType", () => {
     it("should return enabled integrations matching the type", () => {
       integrationsDataRef.value = [
