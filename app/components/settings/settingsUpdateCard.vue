@@ -13,6 +13,7 @@ const STEPS: Partial<Record<UpdateStatus["state"], string>> = {
 const { dialogPanelClass, dialogBarClass } = useAppLayout();
 const panelClass = computed(() => dialogPanelClass("w-[min(520px,calc(100vw-1rem))]"));
 
+const version = useRuntimeConfig().public.skyliteVersion;
 const isWall = ref(false);
 const isReady = ref(false);
 const isChecking = ref(false);
@@ -39,7 +40,7 @@ const summary = computed(() => {
     return `Version ${status.value.available.version} is ready to install`;
   if (!status.value.isChecked)
     return "Couldn't look for updates. Check the internet connection and try again.";
-  return status.value.current ? `Version ${status.value.current} is the newest` : "There are no updates yet";
+  return "This is the newest version";
 });
 
 async function check(isFresh = false) {
@@ -112,6 +113,9 @@ onBeforeUnmount(() => {
         <h2 class="text-lg font-semibold text-highlighted">
           Updates
         </h2>
+        <p class="font-medium text-highlighted">
+          You have version {{ version }}
+        </p>
         <p class="text-sm" :class="status?.available ? 'font-medium text-highlighted' : 'text-muted'">
           {{ summary }}
         </p>
