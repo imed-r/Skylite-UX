@@ -38,6 +38,7 @@ if (icalWithDesign.design) {
   icalWithDesign.design.strict = false;
 }
 
+export const TIMEZONE_KEY = "display-timezone";
 export const integrationServices = shallowReactive(new Map<string, IntegrationService>());
 const startingServices = new Set<string>();
 
@@ -88,7 +89,11 @@ export default defineNuxtPlugin(async () => {
   consola.start("AppInit: Starting up...");
 
   const config = useRuntimeConfig();
-  const configuredTimezone = typeof config.public.tz === "string" ? config.public.tz : "";
+  // Follows the weather location, so nobody has to choose a time zone
+  const { data: display } = isDemoMode()
+    ? { data: ref(null) }
+    : await useAsyncData(TIMEZONE_KEY, () => $fetch<{ timezone: string }>("/api/display/timezone"));
+  const configuredTimezone = display.value?.timezone ?? (typeof config.public.tz === "string" ? config.public.tz : "");
   const visitorTimezone = import.meta.client
     ? Intl.DateTimeFormat().resolvedOptions().timeZone
     : undefined;

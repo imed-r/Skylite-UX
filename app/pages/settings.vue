@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 
-import { useIntervalFn } from "@vueuse/core";
 import { consola } from "consola";
 
 import type { KeyboardMode } from "~/lib/keyboard";
@@ -22,7 +21,9 @@ import type {
 
 import PhoneCodeDialog from "~/components/connect/phoneCodeDialog.vue";
 import ThemeGrid from "~/components/family/themeGrid.vue";
+import SettingsDeviceCard from "~/components/settings/settingsDeviceCard.vue";
 import SettingsIntegrationDialog from "~/components/settings/settingsIntegrationDialog.vue";
+import SettingsPinGate from "~/components/settings/settingsPinGate.vue";
 import SettingsResetCard from "~/components/settings/settingsResetCard.vue";
 import SettingsTodoistCard from "~/components/settings/settingsTodoistCard.vue";
 import SettingsUpdateCard from "~/components/settings/settingsUpdateCard.vue";
@@ -30,7 +31,6 @@ import SettingsUserDialog from "~/components/settings/settingsUserDialog.vue";
 import SettingsWifiCard from "~/components/settings/settingsWifiCard.vue";
 import { useAlertToast } from "~/composables/useAlertToast";
 import { useAppLayout, useClientPreferences } from "~/composables/useClientPreferences";
-import { isOnWall } from "~/lib/wallHelper";
 import { integrationServices } from "~/plugins/03.appInit";
 import { getErrorMessage } from "~/types/errors";
 import {
@@ -153,25 +153,11 @@ const integrationIcons = computed(() => new Map(
   integrationList.value.map(integration => [integration.id, getIntegrationIcon(integration) || "i-lucide-plug"]),
 ));
 
-// Calendars are connected on a phone; the wall only shows the code and waits.
-const isCalendarCodeOpen = ref(false);
-const connectedCalendars = computed(() => integrationList.value
-  .filter(integration => ["google", "iCal"].includes(integration.service) && !integrationNeedsReauth(integration))
-  .length);
-function connectCalendar() {
-  if (isOnWall())
-    isCalendarCodeOpen.value = true;
-  else
-    navigateTo("/connect/google");
-}
-useIntervalFn(() => {
-  if (isCalendarCodeOpen.value)
-    refreshNuxtData("integrations");
-}, 3000);
-watch(connectedCalendars, (count, before) => {
-  if (count > before)
-    isCalendarCodeOpen.value = false;
-});
+const { isCodeOpen: isCalendarCodeOpen, connectCalendar } = useCalendarConnection();
+
+const { data: pinStatus } = await useAsyncData("settings-pin", () => $fetch<{ isSet: boolean }>("/api/display/pin"));
+const isUnlocked = ref(false);
+const isLocked = computed(() => Boolean(pinStatus.value?.isSet) && !isUnlocked.value);
 
 onMounted(async () => {
   const oauthError = route.query.error;
@@ -735,7 +721,8 @@ function getServiceLabel(integration: Integration): string {
 </script>
 
 <template>
-  <div class="flex w-full flex-col rounded-lg">
+  <SettingsPinGate v-if="isLocked" @unlocked="isUnlocked = true" />
+  <div v-else class="flex w-full flex-col rounded-lg">
     <div
       class="sticky top-0 z-40 bg-default border-b border-default"
       :class="pageHeaderClass"
@@ -1129,6 +1116,8 @@ function getServiceLabel(integration: Integration): string {
             </div>
           </div>
         </div>
+
+        <SettingsDeviceCard :class="{ 'col-span-2': isWideLandscape }" @pin-set="isUnlocked = true" />
 
         <SettingsUpdateCard :class="{ 'col-span-2': isWideLandscape }" />
 

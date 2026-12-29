@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getSunHeight, isAfterDark } from "../../../../server/utils/daylight";
 
-const newYork = { name: "New York", latitude: 40.71, longitude: -74.01, countryCode: "US" };
+const newYork = { name: "New York", latitude: 40.71, longitude: -74.01, countryCode: "US", timezone: null };
 
 describe("automatic dark mode", () => {
   // Published New York times: Dec 21 rises 7:17 AM, sets 4:32 PM EST; Jun 21 rises 5:25 AM, sets 8:31 PM EDT.

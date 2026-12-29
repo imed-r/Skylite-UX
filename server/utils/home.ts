@@ -1,5 +1,7 @@
 import type { HomeDinner, HomeLocation, HomeWeather } from "../../app/types/home";
 
+import { isValidTimezone } from "../../app/types/ui";
+
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DINNERS = 31;
 const MAX_TITLE_LENGTH = 120;
@@ -47,7 +49,7 @@ export function parseDinners(value: unknown): HomeDinner[] {
 export function parseLocation(value: unknown): HomeLocation | null {
   if (!isRecord(value) || typeof value.name !== "string" || !value.name.trim())
     return null;
-  const { latitude, longitude, countryCode } = value;
+  const { latitude, longitude, countryCode, timezone } = value;
   if (typeof latitude !== "number" || !(Math.abs(latitude) <= 90))
     return null;
   if (typeof longitude !== "number" || !(Math.abs(longitude) <= 180))
@@ -58,6 +60,7 @@ export function parseLocation(value: unknown): HomeLocation | null {
     latitude: Math.round(latitude * 100) / 100,
     longitude: Math.round(longitude * 100) / 100,
     countryCode: typeof countryCode === "string" ? countryCode.slice(0, 2).toUpperCase() : null,
+    timezone: typeof timezone === "string" && isValidTimezone(timezone) ? timezone : null,
   };
 }
 

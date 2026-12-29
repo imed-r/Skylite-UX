@@ -30,7 +30,7 @@ export function useIdleReturn() {
   // Drawings stay up, a child racing the clock needs to keep seeing it, and signing in on a
   // phone means switching between apps. Pages can't be opened in the middle of an update.
   function isStaying() {
-    return isUpdating.value || route.path === "/draw" || route.path.startsWith("/connect/") || (route.path === "/timer" && !!timers.value?.length);
+    return isUpdating.value || route.path === "/welcome" || route.path === "/draw" || route.path.startsWith("/connect/") || (route.path === "/timer" && !!timers.value?.length);
   }
 
   function check() {

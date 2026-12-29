@@ -4,7 +4,7 @@ import type { OpenMeteoForecast } from "../../../../server/utils/home";
 
 import { getTemperatureUnit, isDateKey, parseDinners, parseLocation, toHomeWeather } from "../../../../server/utils/home";
 
-const location = { name: "Town", latitude: 40.12, longitude: -74.12, countryCode: "US" };
+const location = { name: "Town", latitude: 40.12, longitude: -74.12, countryCode: "US", timezone: null };
 
 function forecast(code: number, hourly: number[]): OpenMeteoForecast {
   return {
@@ -37,6 +37,12 @@ describe("home API helpers", () => {
     expect(parseLocation({ ...location, latitude: Number.NaN })).toBeNull();
     expect(parseLocation({ ...location, longitude: 200 })).toBeNull();
     expect(parseLocation(undefined)).toBeNull();
+  });
+
+  it("keeps only time zones that exist", () => {
+    expect(parseLocation({ ...location, timezone: "America/Denver" })?.timezone).toBe("America/Denver");
+    expect(parseLocation({ ...location, timezone: "Mars/Base" })?.timezone).toBeNull();
+    expect(parseLocation({ ...location, timezone: 5 })?.timezone).toBeNull();
   });
 
   it("picks units by country", () => {

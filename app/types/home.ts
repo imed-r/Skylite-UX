@@ -10,6 +10,7 @@ export type HomeLocation = {
   latitude: number;
   longitude: number;
   countryCode: string | null;
+  timezone: string | null;
 };
 
 export type HomeWeatherDay = {

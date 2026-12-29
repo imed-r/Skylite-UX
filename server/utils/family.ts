@@ -13,6 +13,7 @@ const MAX_TIMER_MS = 3 * 60 * 60 * 1000;
 const MINUTE_MS = 60_000;
 
 export const DISPLAY_THEME_KEY = "display-theme";
+export const SETUP_DONE_KEY = "setup-done";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

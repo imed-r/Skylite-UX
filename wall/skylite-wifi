@@ -190,6 +190,21 @@ def require_quiet():
         raise Problem("This display is being reset.")
 
 
+def set_power(body):
+    command = {"restart": "reboot", "shutdown": "poweroff"}.get(body.get("action"))
+    if not command:
+        raise Problem("Not understood.")
+    # A moment later, so that the screen still gets its answer
+    run("systemd-run", "--on-active=2", "systemctl", command, check=True)
+
+
+def set_timezone(body):
+    zone = body.get("timezone")
+    if not isinstance(zone, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}", zone):
+        raise Problem("Not understood.")
+    run("timedatectl", "set-timezone", zone, check=True)
+
+
 def start_update(action="--install"):
     run("systemd-run", "--unit=skylite-update", "--collect", "-p", "After=docker.service", UPDATE, action, check=True)
 
@@ -311,12 +326,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length") or 0)
-            if self.path not in ("/connect", "/reset", "/update") or not 0 < length < 2000:
+            if self.path not in ("/connect", "/reset", "/update", "/power", "/timezone") or not 0 < length < 2000:
                 raise Problem("Not understood.")
             body = json.loads(self.rfile.read(length))
             if self.headers.get_content_type() != "application/json" or not isinstance(body, dict):
                 raise Problem("Not understood.")
+            if self.path == "/timezone":
+                set_timezone(body)
+                return self.reply(200, {"timezone": body["timezone"]})
             require_quiet()
+            if self.path == "/power":
+                set_power(body)
+                return self.reply(202, {"state": body["action"]})
             if self.path == "/reset":
                 start_reset(body)
                 return self.reply(202, {"state": "erasing"})
@@ -331,6 +352,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, {"message": str(error)})
         except ValueError:
             return self.reply(400, {"message": "Not understood."})
+        except (OSError, RuntimeError):
+            return self.reply(500, {"message": "That didn't work. Please try again."})
         if not busy.acquire(blocking=False):
             return self.reply(409, {"message": "Still connecting."})
         result.update(state="connecting", network=name, message=None)

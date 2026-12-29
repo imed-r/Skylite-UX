@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { useIsUpdateReady } from "~/lib/wallHelper";
 import { isActivePath, NAVIGATION_ITEMS } from "~/types/ui";
 
 const route = useRoute();
+const isUpdateReady = useIsUpdateReady();
+
+function hasNews(path: string) {
+  return isUpdateReady.value && path === "/settings";
+}
 </script>
 
 <template>
@@ -11,9 +17,12 @@ const route = useRoute();
     class="nav-item"
     :class="{ 'is-active': isActivePath(route.path, item.path) }"
     :to="item.path"
-    :aria-label="item.label"
+    :aria-label="hasNews(item.path) ? `${item.label}, update available` : item.label"
   >
-    <UIcon :name="item.icon" class="nav-icon" />
+    <span class="nav-picture">
+      <UIcon :name="item.icon" class="nav-icon" />
+      <span v-if="hasNews(item.path)" class="nav-dot" />
+    </span>
     <span class="nav-label" aria-hidden="true">{{ item.shortLabel }}</span>
   </NuxtLink>
 </template>
@@ -44,6 +53,22 @@ const route = useRoute();
 .nav-icon {
   width: calc(var(--nav-size) * 0.46);
   height: calc(var(--nav-size) * 0.46);
+}
+
+.nav-picture {
+  position: relative;
+  display: flex;
+}
+
+.nav-dot {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--t-nav);
+  border-radius: 50%;
+  background: #ffc24b;
 }
 
 .nav-label {

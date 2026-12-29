@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { UpdateStatus } from "~/lib/wallHelper";
 
-import { getUpdateStatus, isOnWall, useIsUpdating, WALL_HELPER } from "~/lib/wallHelper";
+import { getUpdateStatus, isOnWall, useIsUpdateReady, useIsUpdating, WALL_HELPER } from "~/lib/wallHelper";
 
 const POLL_MS = 3000;
 const STEPS: Partial<Record<UpdateStatus["state"], string>> = {
@@ -18,6 +18,7 @@ const isReady = ref(false);
 const isChecking = ref(false);
 const isOpen = ref(false);
 const isUpdating = useIsUpdating();
+const isUpdateReady = useIsUpdateReady();
 const status = ref<UpdateStatus | null>(null);
 const problem = ref("");
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -45,6 +46,7 @@ async function check(isFresh = false) {
   isChecking.value = true;
   try {
     status.value = await getUpdateStatus(isFresh);
+    isUpdateReady.value = Boolean(status.value.available);
   }
   catch {
     status.value = null;

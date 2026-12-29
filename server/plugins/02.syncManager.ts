@@ -22,6 +22,7 @@ import {
   integrationRegistry,
 } from "../../app/types/integrations";
 import { getSyncIntervalKey } from "../../app/types/sync";
+import { loadTimezone } from "../utils/displayTimezone";
 import { removeMissingUsersFromSettings } from "../utils/sanitizeIntegration";
 
 type SetupIntegrationSyncResult = "ready" | "superseded" | "skipped_reauth";
@@ -572,6 +573,7 @@ export default defineNitroPlugin(async (nitroApp) => {
     consola.error("Sync Manager: Failed to clean phantom user references:", error);
   }
 
+  await loadTimezone();
   bootstrapIntegrationRegistry();
   consola.debug(`Sync Manager: Registered ${integrationRegistry.size} integration providers for server-side sync`);
 

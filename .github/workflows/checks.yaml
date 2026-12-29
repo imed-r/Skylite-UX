@@ -27,6 +27,7 @@ jobs:
       - name: Wall display helpers
         run: |
           bash -n wall/skylite-reset
+          bash -n wall/install.sh
           python3 -m unittest discover wall
 
   tests:

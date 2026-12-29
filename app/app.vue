@@ -6,6 +6,7 @@ import GlobalAppLoading from "~/components/global/globalAppLoading.vue";
 import GlobalDock from "~/components/global/globalDock.vue";
 import GlobalKeyboard from "~/components/global/globalKeyboard.vue";
 import GlobalSideBar from "~/components/global/globalSideBar.vue";
+import { TIMEZONE_KEY } from "~/plugins/03.appInit";
 
 const { isLoading, loadingMessage, setLoading } = useGlobalLoading();
 const { navigation, isDockAutoHide } = useAppLayout();
@@ -15,19 +16,29 @@ const { theme } = useDisplayTheme();
 useClientPreferences();
 useAfterDarkRefresh();
 useIdleReturn();
+useWallDuties();
 const route = useRoute();
 
 // These pages draw their own boxes; the others sit on one sheet above the backdrop.
 const OPEN_PAGES = new Set(["/home", "/chores", "/timer", "/draw"]);
+// The welcome comes one step after another, without a way around it.
+const isWelcome = computed(() => route.path === "/welcome");
 const isOpenPage = computed(() => OPEN_PAGES.has(route.path));
 
 useHead({ htmlAttrs: { "data-theme": theme } });
 useLiveRefresh(["display-theme", "timers"]);
 // Calendars are connected on a phone, and every other screen needs to notice.
-useLiveRefresh(["integrations"], 30_000);
+useLiveRefresh(["integrations", TIMEZONE_KEY], 30_000);
+
+// Every date on the screen depends on the time zone, so a new one starts the page over.
+const { data: displayTimezone } = useNuxtData<{ timezone: string }>(TIMEZONE_KEY);
+watch(() => displayTimezone.value?.timezone, (timezone, before) => {
+  if (import.meta.client && timezone && before && timezone !== before)
+    window.location.reload();
+});
 
 const navOffset = computed(() =>
-  navigation.value === "dock" && !isDockAutoHide.value
+  navigation.value === "dock" && !isDockAutoHide.value && !isWelcome.value
     ? "calc(var(--dock-height) + env(safe-area-inset-bottom))"
     : "0px",
 );
@@ -59,11 +70,11 @@ if (import.meta.client) {
       :class="navigation === 'dock' ? 'flex-col' : 'flex-row'"
       :style="{ '--app-nav-offset': navOffset }"
     >
-      <GlobalSideBar v-if="navigation === 'sidebar'" />
+      <GlobalSideBar v-if="navigation === 'sidebar' && !isWelcome" />
       <main
         class="flex-1 min-w-0 pb-[var(--app-nav-offset)] pr-[env(safe-area-inset-right)]"
         :class="
-          navigation === 'sidebar'
+          navigation === 'sidebar' && !isWelcome
             ? 'pl-[calc(var(--sidebar-width)+env(safe-area-inset-left))]'
             : 'pl-[env(safe-area-inset-left)]'
         "
@@ -72,7 +83,7 @@ if (import.meta.client) {
           <NuxtPage />
         </div>
       </main>
-      <GlobalDock v-if="navigation === 'dock'" />
+      <GlobalDock v-if="navigation === 'dock' && !isWelcome" />
     </div>
     <ThemePicker />
     <TimerAlerts />

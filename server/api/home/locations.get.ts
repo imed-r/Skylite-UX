@@ -9,6 +9,7 @@ type GeocodingResult = {
   country_code?: string;
   latitude: number;
   longitude: number;
+  timezone?: string;
 };
 
 export default defineEventHandler(async (event): Promise<HomeLocation[]> => {
@@ -27,6 +28,7 @@ export default defineEventHandler(async (event): Promise<HomeLocation[]> => {
       latitude: result.latitude,
       longitude: result.longitude,
       countryCode: result.country_code ?? null,
+      timezone: result.timezone ?? null,
     }));
   }
   catch (error) {

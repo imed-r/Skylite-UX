@@ -1,6 +1,5 @@
-import prisma from "~/lib/prisma";
-
-import { HOME_LOCATION_KEY, parseLocation } from "../../utils/home";
+import { saveLocation } from "../../utils/displayTimezone";
+import { parseLocation } from "../../utils/home";
 
 export default defineEventHandler(async (event) => {
   const location = parseLocation(await readBody(event));
@@ -11,11 +10,6 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  await prisma.homeSetting.upsert({
-    where: { key: HOME_LOCATION_KEY },
-    create: { key: HOME_LOCATION_KEY, value: location },
-    update: { value: location },
-  });
-
+  await saveLocation(location);
   return location;
 });

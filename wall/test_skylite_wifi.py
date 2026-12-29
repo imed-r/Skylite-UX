@@ -81,6 +81,22 @@ class Reset(unittest.TestCase):
             self.assertNotIn("--forget-wifi", run.call_args.args)
 
 
+class Device(unittest.TestCase):
+    def test_only_does_what_it_knows(self):
+        with mock.patch.object(wifi, "run") as run:
+            for body in ({}, {"action": "halt; rm"}, {"action": None}):
+                with self.assertRaises(wifi.Problem):
+                    wifi.set_power(body)
+            for zone in (None, "", "../../etc/passwd", "-h x", "America/New York"):
+                with self.assertRaises(wifi.Problem):
+                    wifi.set_timezone({"timezone": zone})
+            run.assert_not_called()
+            wifi.set_power({"action": "shutdown"})
+            self.assertEqual(run.call_args.args[-1], "poweroff")
+            wifi.set_timezone({"timezone": "America/Argentina/Buenos_Aires"})
+            self.assertEqual(run.call_args.args[-1], "America/Argentina/Buenos_Aires")
+
+
 class Address(unittest.TestCase):
     def test_uses_the_cable_when_wifi_is_off_but_never_docker(self):
         def entry(name, ip):

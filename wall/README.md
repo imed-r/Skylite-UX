@@ -2,7 +2,24 @@
 
 Files that run on the wall display itself, outside the Skylite container.
 
-`skylite-wifi` lets **Settings → WiFi** change the network. It needs netplan with networkd and wpa_supplicant (as on Armbian), and the kiosk browser must open Skylite at `http://localhost:3000`. It listens on `127.0.0.1:3010` only, so phones and other devices cannot change the WiFi. If a new network does not work, the previous one is put back.
+## A new display
+
+1. Put Armbian (Debian 13, _minimal_, without a desktop) or plain Debian 13 on the board or PC and connect it to the internet, best by cable.
+2. Run this on it, and paste the client ID and secret of the Google app when asked:
+
+   ```sh
+   curl -fsSL https://github.com/imed-r/Skylite-UX/releases/latest/download/install.sh | sudo bash
+   ```
+
+3. Restart it with `sudo reboot`. The screen opens the welcome, which asks for the WiFi, the ZIP code, the family, the calendar and the lists.
+
+The secret is kept in `/opt/skylite/.env` on the display and never in this repository. For a screen mounted on its side, set the rotation in `/etc/default/skylite-kiosk`. Running the installer again repairs an installation and keeps its data.
+
+## WiFi, power and clock
+
+`skylite-wifi` lets **Settings → WiFi** change the network. It needs netplan with networkd and wpa_supplicant (as on Armbian), and the kiosk browser must open Skylite at `http://localhost:3000`. It listens on `127.0.0.1:3010` only, so phones and other devices cannot change the WiFi. It also restarts or turns off the display and sets its clock to the time zone of the weather location. If a new network does not work, the previous one is put back.
+
+The installer sets it up. By hand:
 
 ```sh
 install -m 755 skylite-wifi skylite-reset skylite-update /usr/local/bin/

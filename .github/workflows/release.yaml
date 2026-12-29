@@ -79,5 +79,5 @@ jobs:
             --arg notes "$(gh release view "$GITHUB_REF_NAME" --json body --jq .body | tr -d '\r')" \
             '{$version, $image, $helpers, $notes}' > update.json
           cat update.json
-          gh release upload "$GITHUB_REF_NAME" helpers.tar.gz --clobber
+          gh release upload "$GITHUB_REF_NAME" helpers.tar.gz wall/install.sh --clobber
           gh release upload "$GITHUB_REF_NAME" update.json --clobber

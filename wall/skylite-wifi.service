@@ -1,5 +1,5 @@
 [Unit]
-Description=WiFi settings for the Skylite wall display
+Description=WiFi, power and updates for the Skylite wall display
 After=network.target
 
 [Service]

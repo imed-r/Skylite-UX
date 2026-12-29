@@ -17,6 +17,7 @@ import type {
 } from "./todoist";
 import type { TodoistTokens } from "./todoistAuth";
 
+import { loadTimezone } from "./displayTimezone";
 import {
   createCommandId,
   formatItemTitle,
@@ -351,6 +352,7 @@ async function renewIfNeeded(connection: TodoistConnection): Promise<TodoistConn
 }
 
 async function runSync() {
+  await loadTimezone();
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const saved = await prisma.todoistConnection.findFirst();
     if (!saved)
